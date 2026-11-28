@@ -11,7 +11,7 @@ export class LanguageService {
   constructor() {
     effect(() => {
       const language = this.language();
-      this.document.documentElement.lang = language;
+      this.document.documentElement.lang = language === 'fr' ? 'fr-KM' : 'en';
       try {
         localStorage.setItem('charm_language', language);
       } catch {

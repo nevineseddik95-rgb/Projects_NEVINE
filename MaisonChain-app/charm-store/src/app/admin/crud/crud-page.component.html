@@ -40,41 +40,43 @@
   <p class="workflow-hint">{{ 'admin.workflowHint' | translate }}</p>
 }
 
-<button class="btn btn-ghost admin-filter-toggle" type="button"
-        [attr.aria-expanded]="filtersOpen" aria-controls="admin-filters" (click)="filtersOpen = !filtersOpen">
-  {{ (filtersOpen ? 'common.hideFilters' : 'common.showFilters') | translate }}
-</button>
-<section id="admin-filters" class="filters" [class.mobile-open]="filtersOpen" [attr.aria-label]="'common.filters' | translate">
-  @for (f of filterFields; track f.key) {
-    <div class="filter">
-      @if (f.type === 'select') {
-        <label [attr.for]="'flt_' + f.key">{{ t(f.label) }}</label>
-        <select [id]="'flt_' + f.key" [name]="'sel_' + f.key" [(ngModel)]="sel[f.key]">
-          <option [ngValue]="null">{{ 'common.all' | translate }}</option>
-          @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-        </select>
-      } @else if (f.type === 'date' || f.type === 'datetime') {
-        <span>{{ t(f.label) }}</span>
-        <div class="pair">
-          <input type="date" [name]="'from_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.from' | translate)" [(ngModel)]="from[f.key]">
-          <span>{{ 'common.to' | translate }}</span>
-          <input type="date" [name]="'to_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.to' | translate)" [(ngModel)]="to[f.key]">
-        </div>
-      } @else {
-        <span>{{ t(f.label) }}</span>
-        <div class="pair">
-          <input class="num" type="number" min="0" [placeholder]="'common.min' | translate" [name]="'min_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.min' | translate)" [(ngModel)]="min[f.key]">
-          <span>{{ 'common.to' | translate }}</span>
-          <input class="num" type="number" min="0" [placeholder]="'common.max' | translate" [name]="'max_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.max' | translate)" [(ngModel)]="max[f.key]">
-        </div>
-      }
-    </div>
-  }
-  @for (c of cfg.quickChecks ?? []; track $index) {
-    <label class="check"><input type="checkbox" [name]="'chk_' + $index" [(ngModel)]="checks[$index]"> {{ t(c.label) }}</label>
-  }
-  @if (hasFilters) { <button class="btn btn-ghost" type="button" (click)="clearFilters()">{{ 'common.clearFilters' | translate }}</button> }
-</section>
+@if (rows.length) {
+  <button class="btn btn-ghost admin-filter-toggle" type="button"
+          [attr.aria-expanded]="filtersOpen" aria-controls="admin-filters" (click)="filtersOpen = !filtersOpen">
+    {{ (filtersOpen ? 'common.hideFilters' : 'common.showFilters') | translate }}
+  </button>
+  <section id="admin-filters" class="filters" [class.mobile-open]="filtersOpen" [attr.aria-label]="'common.filters' | translate">
+    @for (f of filterFields; track f.key) {
+      <div class="filter">
+        @if (f.type === 'select') {
+          <label [attr.for]="'flt_' + f.key">{{ t(f.label) }}</label>
+          <select [id]="'flt_' + f.key" [name]="'sel_' + f.key" [(ngModel)]="sel[f.key]">
+            <option [ngValue]="null">{{ 'common.all' | translate }}</option>
+            @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+          </select>
+        } @else if (f.type === 'date' || f.type === 'datetime') {
+          <span>{{ t(f.label) }}</span>
+          <div class="pair">
+            <input type="date" [name]="'from_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.from' | translate)" [(ngModel)]="from[f.key]">
+            <span>{{ 'common.to' | translate }}</span>
+            <input type="date" [name]="'to_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.to' | translate)" [(ngModel)]="to[f.key]">
+          </div>
+        } @else {
+          <span>{{ t(f.label) }}</span>
+          <div class="pair">
+            <input class="num" type="number" min="0" [placeholder]="'common.min' | translate" [name]="'min_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.min' | translate)" [(ngModel)]="min[f.key]">
+            <span>{{ 'common.to' | translate }}</span>
+            <input class="num" type="number" min="0" [placeholder]="'common.max' | translate" [name]="'max_' + f.key" [attr.aria-label]="t(f.label) + ' ' + ('common.max' | translate)" [(ngModel)]="max[f.key]">
+          </div>
+        }
+      </div>
+    }
+    @for (c of cfg.quickChecks ?? []; track $index) {
+      <label class="check"><input type="checkbox" [name]="'chk_' + $index" [(ngModel)]="checks[$index]"> {{ t(c.label) }}</label>
+    }
+    @if (hasFilters) { <button class="btn btn-ghost" type="button" (click)="clearFilters()">{{ 'common.clearFilters' | translate }}</button> }
+  </section>
+}
 
 @if (viewMode === 'table') {
   <div class="table-wrap" [class.compact]="density === 'compact'">
@@ -203,7 +205,7 @@
 
 @if (editing) {
   <div class="backdrop" (click)="close()"></div>
-  <aside class="panel" role="dialog" aria-modal="true"
+  <aside class="panel" role="dialog" aria-modal="true" [attr.inert]="creatingCustomer ? '' : null"
          [attr.aria-label]="viewOnly ? t('common.viewItem', { item: singular }) : (isNew ? t('common.addDialog', { item: singular }) : t('common.editDialog', { item: singular, action: editLabel }))">
     <header class="panel-head">
       <h2>{{ viewOnly ? ('common.view' | translate) : (isNew ? ('common.add' | translate) : editLabel) }} {{ singular }}</h2>
@@ -248,10 +250,22 @@
             @if (f.type === 'textarea') {
               <textarea [id]="f.key" [name]="f.key" rows="4" [(ngModel)]="editing[f.key]" [required]="!!f.required"></textarea>
             } @else if (f.type === 'select') {
-              <select [id]="f.key" [name]="f.key" [(ngModel)]="editing[f.key]" [required]="!!f.required">
-                <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
-                @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
-              </select>
+              @if (cfg.endpoint === 'commands' && f.key === 'customerId' && isNew) {
+                <div class="lookup-with-action">
+                  <select [id]="f.key" [name]="f.key" [(ngModel)]="editing[f.key]" [required]="!!f.required">
+                    <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
+                    @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                  </select>
+                  <button class="btn btn-ghost" type="button" [disabled]="saving" (click)="openNewCustomer()">
+                    {{ 'admin.newCustomer' | translate }}
+                  </button>
+                </div>
+              } @else {
+                <select [id]="f.key" [name]="f.key" [(ngModel)]="editing[f.key]" [required]="!!f.required">
+                  <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
+                  @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                </select>
+              }
             } @else if (f.type === 'image') {
               <div class="image-field">
                 <img class="preview" [src]="img(editing[f.key])" [alt]="'common.preview' | translate" appImageFallback>
@@ -300,4 +314,41 @@
       </form>
     }
   </aside>
+}
+
+@if (creatingCustomer) {
+  <div class="customer-modal-backdrop" (click)="closeCustomer()"></div>
+  <section class="customer-modal" role="dialog" aria-modal="true" aria-labelledby="new-customer-title" aria-describedby="new-customer-hint">
+    <header class="customer-modal-head">
+      <h2 id="new-customer-title">{{ 'admin.newCustomer' | translate }}</h2>
+      <button class="btn btn-ghost" type="button" [attr.aria-label]="'common.closePanel' | translate"
+              [disabled]="savingCustomer" (click)="closeCustomer()">×</button>
+    </header>
+    <p id="new-customer-hint" class="customer-modal-hint">{{ 'admin.newCustomerHint' | translate }}</p>
+    <form #customerForm="ngForm" (ngSubmit)="saveCustomer()">
+      <div class="field">
+        <label for="newCustomerFullName">{{ 'common.name' | translate }}</label>
+        <input id="newCustomerFullName" name="fullName" type="text" autocomplete="name" [(ngModel)]="customerDraft.fullName" required>
+      </div>
+      <div class="field">
+        <label for="newCustomerEmail">{{ 'common.email' | translate }} ({{ 'common.optional' | translate }})</label>
+        <input id="newCustomerEmail" name="email" type="email" autocomplete="email" [(ngModel)]="customerDraft.email">
+      </div>
+      <div class="field">
+        <label for="newCustomerPhone">{{ 'common.phone' | translate }} ({{ 'common.optional' | translate }})</label>
+        <input id="newCustomerPhone" name="phone" type="tel" autocomplete="tel" [(ngModel)]="customerDraft.phone">
+      </div>
+      <div class="field">
+        <label for="newCustomerAddress">{{ 'common.address' | translate }} ({{ 'common.optional' | translate }})</label>
+        <textarea id="newCustomerAddress" name="address" rows="3" autocomplete="street-address" [(ngModel)]="customerDraft.address"></textarea>
+      </div>
+      @if (customerError) { <p class="alert" role="alert">{{ customerError }}</p> }
+      <div class="customer-modal-actions">
+        <button class="btn btn-ghost" type="button" [disabled]="savingCustomer" (click)="closeCustomer()">{{ 'common.cancel' | translate }}</button>
+        <button class="btn btn-primary" type="submit" [disabled]="customerForm.invalid || savingCustomer">
+          {{ savingCustomer ? ('common.saving' | translate) : ('admin.createCustomer' | translate) }}
+        </button>
+      </div>
+    </form>
+  </section>
 }

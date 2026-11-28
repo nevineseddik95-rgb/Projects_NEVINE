@@ -67,10 +67,10 @@ export class SeoService {
     const privatePage = this.path.startsWith('/admin') || ['/cart', '/checkout', '/favorites'].includes(this.path);
     const canonical = new URL(this.path, environment.siteUrl).toString();
     const defaultImage = new URL('/placeholder.svg', environment.siteUrl).toString();
-    let title = french ? 'Beauty & Shine | Bijoux et accessoires au Cameroun' : 'Beauty & Shine | Jewelry & Accessories in Cameroon';
+    let title = french ? 'Beauty & Shine | Bijoux et accessoires aux Comores' : 'Beauty & Shine | Jewelry & Accessories in Comoros';
     let description = french
-      ? 'Découvrez bracelets, colliers, porte-clés et accessoires Beauty & Shine au Cameroun. Réservez avec 40 % d’acompte et payez par MVola.'
-      : 'Shop bracelets, necklaces, keychains and accessories at Beauty & Shine in Cameroon. Reserve your piece with a 40% deposit and pay by MVola.';
+      ? 'Découvrez bracelets, colliers, porte-clés et accessoires Beauty & Shine aux Comores. Réservez avec 40 % d’acompte et payez par MVola.'
+      : 'Shop bracelets, necklaces, keychains and accessories at Beauty & Shine in Comoros. Reserve your piece with a 40% deposit and pay by MVola.';
     let image = defaultImage;
     let type = 'website';
     let robots = privatePage || this.notFound ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
@@ -103,7 +103,7 @@ export class SeoService {
     this.setMeta('property', 'og:description', description);
     this.setMeta('property', 'og:url', canonical);
     this.setMeta('property', 'og:image', image);
-    this.setMeta('property', 'og:locale', french ? 'fr_FR' : 'en_US');
+    this.setMeta('property', 'og:locale', french ? 'fr_KM' : 'en_US');
     this.setMeta('name', 'twitter:card', 'summary_large_image');
     this.setMeta('name', 'twitter:title', title);
     this.setMeta('name', 'twitter:description', description);

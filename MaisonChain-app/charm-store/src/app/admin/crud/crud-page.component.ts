@@ -44,6 +44,11 @@ export class CrudPageComponent implements OnInit {
   actionBusy = '';
   error = '';
   filtersOpen = false;
+  creatingCustomer = false;
+  savingCustomer = false;
+  customerError = '';
+  customerDraft = { fullName: '', email: '', phone: '', address: '' };
+  private customerReturnFocus: HTMLElement | null = null;
 
   viewMode: 'table' | 'cards' = 'table';
   density: 'comfortable' | 'compact' = 'comfortable';
@@ -329,6 +334,68 @@ export class CrudPageComponent implements OnInit {
     this.lockBody();
   }
 
+  openNewCustomer(): void {
+    if (this.cfg.endpoint !== 'commands' || !this.isNew || this.creatingCustomer) return;
+    this.customerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.customerDraft = { fullName: '', email: '', phone: '', address: '' };
+    this.customerError = '';
+    this.creatingCustomer = true;
+    setTimeout(() => document.getElementById('newCustomerFullName')?.focus(), 0);
+  }
+
+  closeCustomer(): void {
+    if (this.savingCustomer) return;
+    this.creatingCustomer = false;
+    this.customerError = '';
+    const returnFocus = this.customerReturnFocus;
+    this.customerReturnFocus = null;
+    setTimeout(() => {
+      if (returnFocus?.isConnected) returnFocus.focus();
+    }, 0);
+  }
+
+  saveCustomer(): void {
+    if (this.savingCustomer) return;
+    this.savingCustomer = true;
+    this.customerError = '';
+    this.api.create('customers', {
+      fullName: this.customerDraft.fullName.trim(),
+      email: this.customerDraft.email.trim(),
+      phone: this.customerDraft.phone.trim(),
+      address: this.customerDraft.address.trim()
+    }).subscribe({
+      next: customer => {
+        this.savingCustomer = false;
+        const customerId = customer.id ?? customer.Id;
+        this.lookups.customers = [
+          ...(this.lookups.customers ?? []).filter(item => (item.id ?? item.Id) !== customerId),
+          customer
+        ];
+        this.editing.customerId = customerId;
+        this.editing.customerName = customer.fullName;
+        this.editing.customerEmail = customer.email;
+        this.editing.customerPhone = customer.phone;
+        if (!String(this.editing.deliveryAddress ?? '').trim() && customer.address)
+          this.editing.deliveryAddress = customer.address;
+        this.closeCustomer();
+        setTimeout(() => {
+          const product = document.getElementById('productId');
+          product?.focus({ preventScroll: true });
+          product?.scrollIntoView({ block: 'center' });
+        }, 0);
+      },
+      error: error => {
+        this.savingCustomer = false;
+        const body = error.error;
+        const rawDetail = typeof body === 'string' ? body
+          : body?.errors ? JSON.stringify(body.errors)
+          : body?.detail ?? body?.title ?? '';
+        const detail = this.language.apiMessage(rawDetail);
+        this.customerError = this.t('common.saveFailed', { item: this.t('admin.customer'), detail });
+      }
+    });
+  }
+
   openView(row: any): void {
     this.editing = { ...row };
     this.isNew = false;
@@ -351,6 +418,10 @@ export class CrudPageComponent implements OnInit {
 
   @HostListener('document:keydown.escape')
   close(): void {
+    if (this.creatingCustomer) {
+      this.closeCustomer();
+      return;
+    }
     this.editing = null;
     this.error = '';
     this.filtersOpen = false;
