@@ -11,6 +11,7 @@ using productStore.Api.Data;
 using productStore.Api.Endpoints;
 using ProductStore.Api.Endpoints;
 using ProductStore.Api.Hubs;
+using ProductStore.Api.Middleware;
 using ProductStore.Api.Models;
 using ProductStore.Api.Services;
 
@@ -159,44 +160,7 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Viewers can create orders but cannot change existing records. Customer checkout, login and the live connection stay open.
-var openWrites = new[] { "/auth/login", "/checkout", "/hubs" };
-app.Use(async (ctx, next) =>
-{
-    var method = ctx.Request.Method;
-    var isWrite = HttpMethods.IsPost(method) || HttpMethods.IsPut(method) ||
-                  HttpMethods.IsDelete(method) || HttpMethods.IsPatch(method);
-    var path = ctx.Request.Path;
-    var viewerOrderCreate = HttpMethods.IsPost(method) &&
-        string.Equals(path.Value?.TrimEnd('/'), "/commands", StringComparison.OrdinalIgnoreCase) &&
-        ctx.User.IsInRole("Viewer");
-
-    if (isWrite && !viewerOrderCreate && !openWrites.Any(p => path.StartsWithSegments(p)))
-    {
-        if (ctx.User.Identity?.IsAuthenticated != true) { ctx.Response.StatusCode = 401; return; }
-        if (!ctx.User.IsInRole("Owner")) { ctx.Response.StatusCode = 403; return; }
-    }
-
-    await next();
-
-    // tell the open admin pages that something changed, so their lists refresh by themselves
-    if (isWrite && ctx.Response.StatusCode is >= 200 and < 300)
-    {
-        var first = (path.Value ?? "").Trim('/').Split('/')[0].ToLowerInvariant();
-        string[] changed = first switch
-        {
-            "checkout" => new[] { "commands", "customers", "commissions" },
-            "commands" => new[] { "commands", "commissions" },
-            "" or "auth" or "hubs" or "upload" => Array.Empty<string>(),
-            _ => new[] { first }
-        };
-        if (changed.Length > 0)
-        {
-            var notifier = ctx.RequestServices.GetRequiredService<AdminChangeNotifier>();
-            await notifier.NotifyAsync(changed, ctx.RequestAborted);
-        }
-    }
-});
+app.UseStaffWriteGuard();
 
 // ---------- endpoints ----------
 

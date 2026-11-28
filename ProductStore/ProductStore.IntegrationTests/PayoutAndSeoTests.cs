@@ -20,6 +20,7 @@ using Microsoft.Extensions.Options;
 using productStore.Api.Data;
 using productStore.Api.Endpoints;
 using ProductStore.Api.Endpoints;
+using ProductStore.Api.Middleware;
 using ProductStore.Api.Models;
 using ProductStore.Api.Services;
 using Xunit;
@@ -184,7 +185,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
 
             foreach (var id in ids)
             {
-                using var deleted = await Send(HttpMethod.Delete, $"/commands/{id}", "Viewer");
+                using var deleted = await Send(HttpMethod.Delete, $"/commands/{id}", "Owner");
                 Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
                 Assert.Null(await fixture.FindOrderAsync(id));
                 using var fetched = await Send(HttpMethod.Get, $"/commands/{id}", "Viewer");
@@ -400,11 +401,11 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
 
             var viewerEdit = await SendJson(HttpMethod.Put, $"/commands/{staffOrderId}", "Viewer",
                 ApiFixture.OrderSave(16000m, 1m));
-            Assert.Equal(HttpStatusCode.NoContent, viewerEdit.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, viewerEdit.StatusCode);
 
             var updated = Assert.Single(await GetCommissions("Owner"), row => row.OrderId == staffOrderId);
             Assert.Equal(725m, updated.CommissionAmount);
-            Assert.Equal(16000m, updated.OrderTotal);
+            Assert.Equal(15000m, updated.OrderTotal);
         }
         finally
         {
@@ -450,6 +451,77 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.Contains(order.ReferenceNumber, email.Subject);
         Assert.Contains("Golden &lt;Bracelet&gt;", email.HtmlBody);
         Assert.Contains("Douala", email.HtmlBody);
+    }
+
+    [Theory]
+    [InlineData("Owner")]
+    [InlineData("Viewer")]
+    public async Task Staff_can_create_a_customer_during_order_entry(string role)
+    {
+        var email = $"{role.ToLowerInvariant()}-order-customer@example.com";
+        using var response = await SendJson(HttpMethod.Post, "/customers", role, new
+        {
+            fullName = $"  {role} Order Customer  ",
+            email = email.ToUpperInvariant(),
+            phone = " +269 321 2345 ",
+            address = " Moroni "
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var customer = await response.Content.ReadFromJsonAsync<productStore.Api.Models.Customer>();
+        Assert.NotNull(customer);
+        Assert.Equal($"{role} Order Customer", customer.FullName);
+        Assert.Equal(email, customer.Email);
+        Assert.Equal("+269 321 2345", customer.Phone);
+        Assert.Equal("Moroni", customer.Address);
+
+        using var storedResponse = await Send(HttpMethod.Get, $"/customers/{customer.Id}", role);
+        Assert.Equal(HttpStatusCode.OK, storedResponse.StatusCode);
+        var stored = await storedResponse.Content.ReadFromJsonAsync<productStore.Api.Models.Customer>();
+        Assert.NotNull(stored);
+        Assert.Equal(customer.Id, stored.Id);
+        Assert.Equal(customer.Email, stored.Email);
+    }
+
+    [Fact]
+    public async Task Viewer_customer_creation_does_not_allow_other_customer_writes()
+    {
+        using var created = await SendJson(HttpMethod.Post, "/customers", "Viewer", new
+        {
+            fullName = "Viewer Order Customer",
+            email = "viewer-write-limits@example.com",
+            phone = (string?)null,
+            address = (string?)null
+        });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var customer = await created.Content.ReadFromJsonAsync<productStore.Api.Models.Customer>();
+        Assert.NotNull(customer);
+
+        using var updated = await SendJson(HttpMethod.Put, $"/customers/{customer.Id}", "Viewer", new
+        {
+            fullName = "Changed Customer",
+            email = customer.Email,
+            phone = (string?)null,
+            address = (string?)null
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, updated.StatusCode);
+
+        using var deleted = await Send(HttpMethod.Delete, $"/customers/{customer.Id}", "Viewer");
+        Assert.Equal(HttpStatusCode.Forbidden, deleted.StatusCode);
+
+        using var anonymous = await SendJson(HttpMethod.Post, "/customers", "", new
+        {
+            fullName = "Anonymous Customer",
+            email = "anonymous-customer@example.com",
+            phone = (string?)null,
+            address = (string?)null
+        });
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+
+        using var storedResponse = await Send(HttpMethod.Get, $"/customers/{customer.Id}", "Owner");
+        Assert.Equal(HttpStatusCode.OK, storedResponse.StatusCode);
+        var stored = await storedResponse.Content.ReadFromJsonAsync<productStore.Api.Models.Customer>();
+        Assert.NotNull(stored);
+        Assert.Equal("Viewer Order Customer", stored.FullName);
     }
 
     [Fact]
@@ -717,6 +789,7 @@ public sealed class ApiFixture : IAsyncLifetime
         app.UseRateLimiter();
         app.UseAuthentication();
         app.UseAuthorization();
+        app.UseStaffWriteGuard();
         app.MapAdminsEndpoints();
         app.MapCommandsEndpoints();
         app.MapCheckoutEndpoints();
