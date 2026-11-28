@@ -386,6 +386,35 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         }
     }
 
+    [Theory]
+    [InlineData("Owner")]
+    [InlineData("Viewer")]
+    public async Task Admin_order_total_is_calculated_from_product_price_and_quantity(string role)
+    {
+        using var response = await SendJson(HttpMethod.Post, "/commands", role, ApiFixture.OrderSave(1m, quantity: 3));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var order = await response.Content.ReadFromJsonAsync<OrderResponse>();
+        Assert.NotNull(order);
+        try
+        {
+            Assert.Equal(3, order.Quantity);
+            Assert.Equal(37500m, order.Total);
+        }
+        finally
+        {
+            await fixture.RemoveOrderAsync(order.Id);
+        }
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public async Task Admin_order_rejects_quantities_outside_the_allowed_range(int quantity)
+    {
+        using var response = await SendJson(HttpMethod.Post, "/commands", "Viewer", ApiFixture.OrderSave(1m, quantity: quantity));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task Owner_creation_has_no_commission_and_only_owner_can_edit_staff_commission()
     {
@@ -407,16 +436,21 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         try
         {
             var ownerEdit = await SendJson(HttpMethod.Put, $"/commands/{staffOrderId}", "Owner",
-                ApiFixture.OrderSave(15000m, 725m));
+                ApiFixture.OrderSave(15000m, 725m, 2));
             Assert.Equal(HttpStatusCode.NoContent, ownerEdit.StatusCode);
 
             var viewerEdit = await SendJson(HttpMethod.Put, $"/commands/{staffOrderId}", "Viewer",
-                ApiFixture.OrderSave(16000m, 1m));
+                ApiFixture.OrderSave(16000m, 1m, 3));
             Assert.Equal(HttpStatusCode.Forbidden, viewerEdit.StatusCode);
 
             var updated = Assert.Single(await GetCommissions("Owner"), row => row.OrderId == staffOrderId);
             Assert.Equal(725m, updated.CommissionAmount);
-            Assert.Equal(15000m, updated.OrderTotal);
+            Assert.Equal(25000m, updated.OrderTotal);
+            using var orderResponse = await Send(HttpMethod.Get, $"/commands/{staffOrderId}", "Owner");
+            var updatedOrder = await orderResponse.Content.ReadFromJsonAsync<OrderResponse>();
+            Assert.NotNull(updatedOrder);
+            Assert.Equal(2, updatedOrder.Quantity);
+            Assert.Equal(25000m, updatedOrder.Total);
         }
         finally
         {
@@ -911,7 +945,7 @@ public sealed class ApiFixture : IAsyncLifetime
             Directory.Delete(contentRoot, true);
     }
 
-    public static SaveCommand OrderSave(decimal total, decimal? commissionAmount = null) => new(
+    public static SaveCommand OrderSave(decimal total, decimal? commissionAmount = null, int quantity = 1) => new(
         CustomerId,
         ProductId,
         GenreId,
@@ -923,7 +957,8 @@ public sealed class ApiFixture : IAsyncLifetime
         null,
         "/uploads/test.jpg",
         0m,
-        CommissionAmount: commissionAmount);
+        CommissionAmount: commissionAmount,
+        Quantity: quantity);
 
     private static productStore.Api.Models.Command Command(Guid id, string reference, Guid adminId, decimal total, string status,
         decimal commission) => new()

@@ -10,6 +10,7 @@ public class Command
     public string? CreatedByAdminRole { get; set; }
     public string? CreatedByAdminPhone { get; set; }
     public Guid ProductId { get; set; }
+    public int Quantity { get; set; } = 1;
     public string Model { get; set; } = "";
     public Guid GenreId { get; set; }
     public Guid ColorId { get; set; }

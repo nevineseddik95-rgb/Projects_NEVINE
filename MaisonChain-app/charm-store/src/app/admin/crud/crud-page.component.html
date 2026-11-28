@@ -281,6 +281,11 @@
                   }
                 </div>
               </div>
+            } @else if (cfg.endpoint === 'commands' && f.key === 'quantity') {
+              <input [id]="f.key" [name]="f.key" type="number" min="1" max="10" step="1" [(ngModel)]="editing[f.key]" [required]="!!f.required">
+            } @else if (cfg.endpoint === 'commands' && f.key === 'total' && usesCalculatedPricing) {
+              <input [id]="f.key" [name]="f.key" type="number" class="calculated-total" [value]="calculatedTotal" disabled>
+              <small class="muted">{{ 'admin.calculatedTotalHint' | translate }}</small>
             } @else if (f.type === 'number' || f.type === 'money') {
               <input [id]="f.key" [name]="f.key" type="number" min="0" step="1" [(ngModel)]="editing[f.key]" [required]="!!f.required">
             } @else if (f.type === 'date') {

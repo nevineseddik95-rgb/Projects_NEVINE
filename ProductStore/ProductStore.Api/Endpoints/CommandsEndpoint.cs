@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using ProductStore.Api.Models;
 using productStore.Api.Data;
 using productStore.Api.Models;
 using ProductStore.Api.Services;
@@ -20,7 +21,8 @@ public record SaveCommand(
     decimal DepositAmount = 0,
     string? PaymentReference = null,
     string? TrackingNumber = null,
-    decimal? CommissionAmount = null);
+    decimal? CommissionAmount = null,
+    int Quantity = 1);
 
 public record ChangeOrderStatus(string Status, string? Note = null, string? TrackingNumber = null);
 
@@ -38,6 +40,7 @@ public sealed record OrderResponse(
     string? CreatedByAdminRole,
     decimal CommissionAmount,
     Guid ProductId,
+    int Quantity,
     string Model,
     Guid GenreId,
     Guid ColorId,
@@ -110,6 +113,8 @@ public static class CommandsEndpoints
         {
             var product = await db.Products.FindAsync([dto.ProductId], cancellationToken);
             if (product is null) return Results.BadRequest("Product not found.");
+            if (dto.Quantity is < 1 or > 10) return Results.BadRequest("Each quantity must be between 1 and 10.");
+            if (product.Price < 0) return Results.BadRequest("The product price cannot be negative.");
             if (!await db.Customers.AnyAsync(c => c.Id == dto.CustomerId, cancellationToken))
                 return Results.BadRequest("Customer not found.");
             if (dto.Total < 0) return Results.BadRequest("The order total cannot be negative.");
@@ -132,7 +137,7 @@ public static class CommandsEndpoints
                 Status = "Pending",
                 PaymentStatus = "Unpaid"
             };
-            Fill(command, dto);
+            Fill(command, dto, product.Price * dto.Quantity);
             command.CommissionAmount = creator.Role == "Owner" ? 0m : DefaultCommissionAmount;
             if (string.IsNullOrEmpty(command.ImageUrl)) command.ImageUrl = product.ImageUrl;
 
@@ -163,11 +168,18 @@ public static class CommandsEndpoints
             if (dto.CommissionAmount is < 0)
                 return Results.BadRequest("The commission cannot be negative.");
 
-            if (command.ProductId != dto.ProductId)
+            var calculateTotal = command.CreatedByAdminRole is "Owner" or "Viewer";
+            Product? product = null;
+            if (calculateTotal || command.ProductId != dto.ProductId)
             {
-                var product = await db.Products.FindAsync([dto.ProductId], cancellationToken);
+                product = await db.Products.FindAsync([dto.ProductId], cancellationToken);
                 if (product is null) return Results.BadRequest("Product not found.");
-                command.Model = product.Model;
+                if (calculateTotal && dto.Quantity is < 1 or > 10)
+                    return Results.BadRequest("Each quantity must be between 1 and 10.");
+                if (calculateTotal && product.Price < 0)
+                    return Results.BadRequest("The product price cannot be negative.");
+                if (command.ProductId != dto.ProductId)
+                    command.Model = product.Model;
             }
             if (!await db.Customers.AnyAsync(c => c.Id == dto.CustomerId, cancellationToken))
                 return Results.BadRequest("Customer not found.");
@@ -185,7 +197,7 @@ public static class CommandsEndpoints
             if (command.CommissionPaidAmount > nextCommission)
                 return Results.BadRequest("Reduce or reverse the recorded commission payout before lowering the commission.");
 
-            Fill(command, dto);
+            Fill(command, dto, calculateTotal ? product!.Price * dto.Quantity : null);
             command.CommissionAmount = nextCommission;
             command.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
@@ -481,6 +493,7 @@ public static class CommandsEndpoints
                 creator.Role ?? command.CreatedByAdminRole,
                 command.CommissionAmount,
                 command.ProductId,
+                command.Quantity,
                 command.Model,
                 command.GenreId,
                 command.ColorId,
@@ -506,7 +519,7 @@ public static class CommandsEndpoints
         return query;
     }
 
-    private static void Fill(Command command, SaveCommand dto)
+    private static void Fill(Command command, SaveCommand dto, decimal? calculatedTotal = null)
     {
         command.CustomerId = dto.CustomerId;
         command.ProductId = dto.ProductId;
@@ -515,7 +528,8 @@ public static class CommandsEndpoints
         command.SizeId = dto.SizeId;
         command.DeliveryAddress = dto.DeliveryAddress;
         command.Date = dto.Date;
-        command.Total = dto.Total;
+        command.Total = calculatedTotal ?? dto.Total;
+        if (calculatedTotal is not null) command.Quantity = dto.Quantity;
         command.Note = dto.Note;
         command.ImageUrl = dto.ImageUrl;
         command.DepositAmount = dto.DepositAmount;

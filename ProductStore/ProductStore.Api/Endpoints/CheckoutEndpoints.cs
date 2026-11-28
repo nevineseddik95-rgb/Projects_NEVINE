@@ -126,6 +126,7 @@ public static class CheckoutEndpoints
                 ReferenceNumber = OrderTracking.NewReferenceNumber(),
                 CustomerId = customer.Id,
                 ProductId = first.Id,
+                Quantity = lines.Sum(l => l.Qty),
                 Model = summary,
                 ImageUrl = first.ImageUrl,
                 GenreId = first.GenreId,

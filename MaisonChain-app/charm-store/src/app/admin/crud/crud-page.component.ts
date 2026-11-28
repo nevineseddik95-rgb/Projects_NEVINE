@@ -235,6 +235,23 @@ export class CrudPageComponent implements OnInit {
 
   img(p?: string | null) { return this.api.img(p); }
 
+  get usesCalculatedPricing(): boolean {
+    return this.cfg.endpoint === 'commands' &&
+      (this.isNew || this.editing?.createdByAdminRole === 'Owner' || this.editing?.createdByAdminRole === 'Viewer');
+  }
+  private get selectedProduct(): any | null {
+    if (this.cfg.endpoint !== 'commands') return null;
+    return (this.lookups.products ?? []).find(item =>
+      (item.id ?? item.Id) === this.editing?.productId
+    ) ?? null;
+  }
+  get calculatedTotal(): number {
+    const product = this.selectedProduct;
+    const quantity = Number(this.editing?.quantity);
+    if (!product || !Number.isFinite(quantity) || quantity < 0) return 0;
+    return Number(product.price ?? product.Price ?? 0) * quantity;
+  }
+
   options(f: Field): Option[] {
     if (f.key === 'status' || f.key === 'paymentStatus') {
       const values = f.key === 'status'
@@ -336,7 +353,7 @@ export class CrudPageComponent implements OnInit {
   }
 
   onSelectChange(field: Field, value: any): void {
-    if (this.cfg.endpoint !== 'commands' || !this.isNew || field.key !== 'productId') return;
+    if (this.cfg.endpoint !== 'commands' || !this.usesCalculatedPricing || field.key !== 'productId') return;
     const product = value == null ? null : (this.lookups.products ?? []).find(item =>
       (item.id ?? item.Id) === value
     );
@@ -460,6 +477,7 @@ export class CrudPageComponent implements OnInit {
   save(): void {
     if (this.viewOnly || (this.isNew ? !this.canCreate : !this.canEditRow(this.editing))) return;
     this.saving = true;
+    if (this.usesCalculatedPricing) this.editing.total = this.calculatedTotal;
     const payload: any = {};
     for (const f of this.formFields) payload[f.key] = this.editing[f.key];
     const req = this.isNew

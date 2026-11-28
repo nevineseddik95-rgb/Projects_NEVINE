@@ -78,6 +78,10 @@ export const COMMANDS: CrudConfig = {
     { key: 'customerEmail', label: 'admin.customerEmail', type: 'email', readonly: true, hideInList: true },
     { key: 'customerPhone', label: 'admin.customerPhone', type: 'text', readonly: true, hideInList: true },
     { key: 'productId', label: 'common.product', type: 'select', lookup: 'products', lookupLabel: 'model', required: true, hideInList: true },
+    {
+      key: 'quantity', label: 'common.quantity', type: 'number', required: true, defaultValue: 1, hideInList: true,
+      showInForm: (row, isNew) => isNew || row.createdByAdminRole === 'Owner' || row.createdByAdminRole === 'Viewer'
+    },
     { key: 'model', label: 'common.items', type: 'text', readonly: true },
     { key: 'genreId', label: 'common.genre', type: 'select', lookup: 'genres', lookupLabel: 'name', required: true, hideInList: true },
     { key: 'colorId', label: 'common.color', type: 'select', lookup: 'colors', lookupLabel: 'name', required: true, hideInList: true },
