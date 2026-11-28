@@ -243,7 +243,7 @@
       <div class="panel-actions"><button class="btn btn-primary" type="button" (click)="close()">{{ 'common.close' | translate }}</button></div>
     } @else {
       <form #form="ngForm" (ngSubmit)="save()">
-        @for (f of formFields; track f.key) {
+        @for (f of visibleFormFields; track f.key) {
           <div class="field">
             <label [attr.for]="f.key">{{ t(f.label) }}</label>
 
@@ -262,7 +262,7 @@
                 </div>
               } @else {
                 <select [id]="f.key" [name]="f.key" [(ngModel)]="editing[f.key]"
-                        (ngModelChange)="onSelectChange(f, $event)" [disabled]="isProductDetail(f.key)" [required]="!!f.required">
+                        (ngModelChange)="onSelectChange(f, $event)" [required]="!!f.required">
                   <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
                   @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
                 </select>
@@ -273,15 +273,13 @@
             } @else if (f.type === 'image') {
               <div class="image-field">
                 <img class="preview" [src]="img(editing[f.key])" [alt]="'common.preview' | translate" appImageFallback>
-                @if (!isProductDetail(f.key)) {
-                  <div>
-                    <input [id]="f.key" type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event, f)">
-                    @if (uploading) { <p class="muted">{{ 'common.uploading' | translate }}</p> }
-                    @if (editing[f.key] && !uploading) {
-                      <button class="btn btn-ghost" type="button" (click)="editing[f.key] = null">{{ 'common.removeImage' | translate }}</button>
-                    }
-                  </div>
-                }
+                <div>
+                  <input [id]="f.key" type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event, f)">
+                  @if (uploading) { <p class="muted">{{ 'common.uploading' | translate }}</p> }
+                  @if (editing[f.key] && !uploading) {
+                    <button class="btn btn-ghost" type="button" (click)="editing[f.key] = null">{{ 'common.removeImage' | translate }}</button>
+                  }
+                </div>
               </div>
             } @else if (f.type === 'number' || f.type === 'money') {
               <input [id]="f.key" [name]="f.key" type="number" min="0" step="1" [(ngModel)]="editing[f.key]" [required]="!!f.required">

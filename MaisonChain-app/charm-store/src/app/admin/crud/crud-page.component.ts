@@ -155,6 +155,7 @@ export class CrudPageComponent implements OnInit {
       && (!f.ownerOnly || this.canEdit)
       && this.isFormFieldVisible(f));
   }
+  get visibleFormFields(): Field[] { return this.formFields.filter(f => !this.isProductDetail(f.key)); }
   private isFormFieldVisible(field: Field): boolean {
     if (typeof field.showInForm === 'function') return field.showInForm(this.editing ?? {}, this.isNew);
     return field.showInForm ?? field.showInDetail !== false;
