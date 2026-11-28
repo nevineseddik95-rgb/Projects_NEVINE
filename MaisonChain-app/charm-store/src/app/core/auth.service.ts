@@ -15,6 +15,11 @@ export class AuthService {
   get token(): string | null { return localStorage.getItem(this.key); }
   get role(): string | null { return localStorage.getItem(this.roleKey); }
   get username(): string { return localStorage.getItem(this.nameKey) ?? ''; }
+  get adminId(): string | null {
+    const payload = this.tokenPayload();
+    const id = payload?.nameid ?? payload?.['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier'];
+    return typeof id === 'string' ? id : null;
+  }
 
   /** The server enforces this too. Here it only decides what the screens show. */
   isOwner(): boolean { return this.role === 'Owner'; }
@@ -22,10 +27,18 @@ export class AuthService {
   isLoggedIn(): boolean {
     const t = this.token;
     if (!t) return false;
+    const payload = this.tokenPayload();
+    if (!payload) return true;
+    return !payload.exp || payload.exp * 1000 > Date.now();
+  }
+
+  private tokenPayload(): Record<string, any> | null {
+    const part = this.token?.split('.')[1];
+    if (!part) return null;
     try {
-      const exp = JSON.parse(atob(t.split('.')[1])).exp;   // JWT expiry, in seconds
-      return !exp || exp * 1000 > Date.now();
-    } catch { return true; }
+      const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      return JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+    } catch { return null; }
   }
 
   login(username: string, password: string) {

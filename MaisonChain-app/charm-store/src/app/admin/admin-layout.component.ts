@@ -38,7 +38,7 @@ interface Note {
           @for (l of visibleLinks; track l.path) {
             <li>
               <a [routerLink]="l.path" routerLinkActive="active" (click)="closeMobileMenu()">
-                <span>{{ t(l.label) }}</span>
+                <span>{{ t(l.path === '/admin/commissions' && !auth.isOwner() ? 'admin.myCommissions' : l.label) }}</span>
                 @if (l.path === '/admin/orders') {
                   @if (newOrders > 0) { <span class="pill pill-new" [title]="'admin.newOrdersTitle' | translate">{{ t('admin.newOrders', { count: newOrders }) }}</span> }
                   @if (toCheck > 0) { <span class="pill pill-check" [title]="'admin.toCheckTitle' | translate">{{ t('admin.toCheck', { count: toCheck }) }}</span> }

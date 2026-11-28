@@ -298,6 +298,17 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         var rows = await GetCommissions("Viewer");
         var row = Assert.Single(rows);
         Assert.Equal(ApiFixture.ViewerId, row.AdminId);
+        Assert.Equal("BS-VIEWER", row.ReferenceNumber);
+
+        var otherRows = await GetCommissions("Viewer", ApiFixture.OtherViewerId);
+        var otherRow = Assert.Single(otherRows);
+        Assert.Equal(ApiFixture.OtherViewerId, otherRow.AdminId);
+        Assert.Equal("BS-CANCELLED", otherRow.ReferenceNumber);
+
+        var ownerRows = await GetCommissions("Owner");
+        Assert.Equal(2, ownerRows.Count);
+        Assert.Contains(ownerRows, item => item.OrderId == row.OrderId);
+        Assert.Contains(ownerRows, item => item.OrderId == otherRow.OrderId);
 
         var response = await SendJson(HttpMethod.Post, $"/commissions/{row.OrderId}/payment", "Viewer",
             new { amount = 1m });
@@ -691,9 +702,10 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.Contains("\"CommissionPaymentNote\"", sql);
     }
 
-    private async Task<List<CommissionResponse>> GetCommissions(string role)
+    private async Task<List<CommissionResponse>> GetCommissions(string role, Guid? adminId = null)
     {
-        using var response = await Send(HttpMethod.Get, "/commissions", role);
+        using var request = CreateRequest(HttpMethod.Get, "/commissions", role, adminId);
+        using var response = await fixture.Client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var rows = await response.Content.ReadFromJsonAsync<List<CommissionResponse>>();
         Assert.NotNull(rows);
@@ -713,11 +725,11 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         return await fixture.Client.SendAsync(request);
     }
 
-    private static HttpRequestMessage CreateRequest(HttpMethod method, string path, string role)
+    private static HttpRequestMessage CreateRequest(HttpMethod method, string path, string role, Guid? adminId = null)
     {
         var request = new HttpRequestMessage(method, path);
         request.Headers.Add("X-Test-Role", role);
-        request.Headers.Add("X-Test-Id", (role == "Owner" ? ApiFixture.OwnerId : ApiFixture.ViewerId).ToString());
+        request.Headers.Add("X-Test-Id", (adminId ?? (role == "Owner" ? ApiFixture.OwnerId : ApiFixture.ViewerId)).ToString());
         return request;
     }
 }

@@ -427,7 +427,7 @@ public static class CommandsEndpoints
             from customer in customerGroup.DefaultIfEmpty()
             where command.CommissionRemovedAt == null
                 && (admin.Role == "Viewer" || (admin == null && command.CreatedByAdminRole == "Viewer"))
-                && (viewerAdminId == null || admin.Id == viewerAdminId)
+                && (viewerAdminId == null || command.CreatedByAdminId == viewerAdminId)
                 && (orderId == null || command.Id == orderId)
             orderby command.CreatedAt descending, command.Id descending
             select new CommissionResponse(

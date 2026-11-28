@@ -37,7 +37,7 @@ interface CommissionRow {
   template: `
     <header class="page-head">
       <div>
-        <h1>{{ 'admin.commissions' | translate }}</h1>
+        <h1>{{ (auth.isOwner() ? 'admin.commissions' : 'admin.myCommissions') | translate }}</h1>
         <p class="muted">{{ 'commissions.subtitle' | translate }}</p>
         @if (!auth.isOwner()) { <p class="hint">{{ 'commissions.ownOnly' | translate }}</p> }
       </div>
@@ -247,7 +247,14 @@ export class CommissionsComponent implements OnInit, OnDestroy {
   load(): void {
     this.loading = true;
     this.api.list<CommissionRow>('commissions').subscribe({
-      next: rows => { this.rows = rows; this.error = ''; this.loading = false; },
+      next: rows => {
+        const adminId = this.auth.adminId?.toLowerCase() ?? '';
+        this.rows = this.auth.isOwner() ? rows : adminId
+          ? rows.filter(row => row.adminId?.toLowerCase() === adminId)
+          : [];
+        this.error = '';
+        this.loading = false;
+      },
       error: () => { this.error = this.t('common.loadFailed'); this.loading = false; }
     });
   }
