@@ -56,7 +56,7 @@ import { TranslationParams } from '../../core/translations';
         <table>
           <thead><tr>
             <th>{{ 'common.image' | translate }}</th><th>{{ 'common.reference' | translate }}</th><th>{{ 'common.customer' | translate }}</th>
-            <th>{{ 'common.items' | translate }}</th><th>{{ 'common.date' | translate }}</th><th>{{ 'common.status' | translate }}</th>
+            <th>{{ 'common.items' | translate }}</th><th>{{ 'admin.customizeName' | translate }}</th><th>{{ 'common.date' | translate }}</th><th>{{ 'common.status' | translate }}</th>
             <th>{{ 'common.payment' | translate }}</th><th>{{ 'common.total' | translate }}</th>
           </tr></thead>
           <tbody>
@@ -66,12 +66,13 @@ import { TranslationParams } from '../../core/translations';
                 <td>{{ o.referenceNumber }}</td>
                 <td>{{ customerName(o.customerId) }}</td>
                 <td>{{ o.model }}</td>
+                <td>{{ o.customizeName || '—' }}</td>
                 <td>{{ o.date | date: 'mediumDate' : locale }}</td>
                 <td><span class="badge" [class]="'badge s-' + o.status">{{ t('status.' + o.status) }}</span></td>
                 <td><span class="badge" [class]="'badge s-' + ('' + o.paymentStatus).split(' ')[0]">{{ t('payment.' + o.paymentStatus) }}</span></td>
                 <td>{{ o.total | kmf }}</td>
               </tr>
-            } @empty { <tr><td class="empty" colspan="8">{{ 'dashboard.noOrders' | translate }}</td></tr> }
+            } @empty { <tr><td class="empty" colspan="9">{{ 'dashboard.noOrders' | translate }}</td></tr> }
           </tbody>
         </table>
       </div>

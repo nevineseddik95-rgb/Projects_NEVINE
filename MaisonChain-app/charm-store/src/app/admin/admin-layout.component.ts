@@ -261,7 +261,8 @@ export class AdminLayoutComponent {
 
     for (const order of [...this.orders].sort((a, b) => this.time(b) - this.time(a))) {
       const who = this.names.get(String(order.customerId)) ?? this.t('common.customerFallback');
-      const detail = `${who} · ${order.referenceNumber} · ${order.model}`;
+      const detail = `${who} · ${order.referenceNumber} · ${order.model}`
+        + (order.customizeName ? ` · ${this.t('admin.customizeName')}: ${order.customizeName}` : '');
       if (order.paymentStatus === 'Payment submitted' && !readPayments.has(String(order.id))) {
         all.push({ key: `payment:${order.id}`, kind: 'payment', titleKey: 'admin.notificationPayment', detail, ref: order.referenceNumber });
       } else if (this.time(order) > seen) {

@@ -23,7 +23,7 @@
       <summary class="btn btn-ghost">{{ 'common.columns' | translate }}</summary>
       <div class="column-menu">
         @for (f of listFields; track f.key) {
-          <label class="check"><input type="checkbox" [checked]="visibleKeys.includes(f.key)" (change)="toggleColumn(f.key)"> {{ t(f.label) }}</label>
+          <label class="check"><input type="checkbox" [checked]="isColumnVisible(f.key)" [disabled]="cfg.endpoint === 'commands' && f.key === 'customizeName'" (change)="toggleColumn(f.key)"> {{ t(f.label) }}</label>
         }
         <button class="btn btn-ghost" type="button" (click)="resetColumns()">{{ 'common.resetColumns' | translate }}</button>
       </div>

@@ -147,8 +147,10 @@ export class CrudPageComponent implements OnInit {
 
   get listFields(): Field[] { return this.cfg.fields.filter(f => !f.hideInList); }
   get visibleListFields(): Field[] {
-    const visible = new Set(this.visibleKeys);
-    return this.listFields.filter(f => visible.has(f.key));
+    return this.listFields.filter(f => this.isColumnVisible(f.key));
+  }
+  isColumnVisible(key: string): boolean {
+    return (this.cfg.endpoint === 'commands' && key === 'customizeName') || this.visibleKeys.includes(key);
   }
   get formFields(): Field[] {
     return this.cfg.fields.filter(f => !f.readonly
@@ -317,6 +319,7 @@ export class CrudPageComponent implements OnInit {
   }
 
   toggleColumn(key: string): void {
+    if (this.cfg.endpoint === 'commands' && key === 'customizeName') return;
     this.visibleKeys = this.visibleKeys.includes(key)
       ? this.visibleKeys.filter(k => k !== key)
       : [...this.visibleKeys, key];

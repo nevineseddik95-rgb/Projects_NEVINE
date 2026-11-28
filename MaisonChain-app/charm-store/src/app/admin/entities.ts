@@ -83,6 +83,7 @@ export const COMMANDS: CrudConfig = {
       showInForm: (row, isNew) => isNew || row.createdByAdminRole === 'Owner' || row.createdByAdminRole === 'Viewer'
     },
     { key: 'model', label: 'common.items', type: 'text', readonly: true },
+    { key: 'customizeName', label: 'admin.customizeName', type: 'text' },
     { key: 'genreId', label: 'common.genre', type: 'select', lookup: 'genres', lookupLabel: 'name', required: true, hideInList: true },
     { key: 'colorId', label: 'common.color', type: 'select', lookup: 'colors', lookupLabel: 'name', required: true, hideInList: true },
     { key: 'sizeId', label: 'common.size', type: 'select', lookup: 'sizes', lookupLabel: 'name', hideInList: true },
@@ -103,7 +104,6 @@ export const COMMANDS: CrudConfig = {
     { key: 'paymentMethod', label: 'common.payMethod', type: 'text', readonly: true, hideInList: true },
     { key: 'paymentReference', label: 'common.transactionId', type: 'text' },
     { key: 'note', label: 'common.internalNote', type: 'textarea', hideInList: true },
-    { key: 'customizeName', label: 'admin.customizeName', type: 'text', hideInList: true },
     { key: 'updatedAt', label: 'common.updated', type: 'datetime', readonly: true, hideInList: true },
     { key: 'deliveredAt', label: 'common.deliveredAt', type: 'datetime', readonly: true, hideInList: true }
   ],
