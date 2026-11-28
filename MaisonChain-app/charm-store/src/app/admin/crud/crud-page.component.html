@@ -261,21 +261,27 @@
                   </button>
                 </div>
               } @else {
-                <select [id]="f.key" [name]="f.key" [(ngModel)]="editing[f.key]" [required]="!!f.required">
+                <select [id]="f.key" [name]="f.key" [(ngModel)]="editing[f.key]"
+                        (ngModelChange)="onSelectChange(f, $event)" [disabled]="isProductDetail(f.key)" [required]="!!f.required">
                   <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
                   @for (o of options(f); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
                 </select>
+                @if (cfg.endpoint === 'commands' && f.key === 'productId' && isNew) {
+                  <small class="muted">{{ 'admin.productDetailsHint' | translate }}</small>
+                }
               }
             } @else if (f.type === 'image') {
               <div class="image-field">
                 <img class="preview" [src]="img(editing[f.key])" [alt]="'common.preview' | translate" appImageFallback>
-                <div>
-                  <input [id]="f.key" type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event, f)">
-                  @if (uploading) { <p class="muted">{{ 'common.uploading' | translate }}</p> }
-                  @if (editing[f.key] && !uploading) {
-                    <button class="btn btn-ghost" type="button" (click)="editing[f.key] = null">{{ 'common.removeImage' | translate }}</button>
-                  }
-                </div>
+                @if (!isProductDetail(f.key)) {
+                  <div>
+                    <input [id]="f.key" type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event, f)">
+                    @if (uploading) { <p class="muted">{{ 'common.uploading' | translate }}</p> }
+                    @if (editing[f.key] && !uploading) {
+                      <button class="btn btn-ghost" type="button" (click)="editing[f.key] = null">{{ 'common.removeImage' | translate }}</button>
+                    }
+                  </div>
+                }
               </div>
             } @else if (f.type === 'number' || f.type === 'money') {
               <input [id]="f.key" [name]="f.key" type="number" min="0" step="1" [(ngModel)]="editing[f.key]" [required]="!!f.required">

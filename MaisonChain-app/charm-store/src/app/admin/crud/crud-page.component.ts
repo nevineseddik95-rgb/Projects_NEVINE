@@ -334,6 +334,23 @@ export class CrudPageComponent implements OnInit {
     this.lockBody();
   }
 
+  onSelectChange(field: Field, value: any): void {
+    if (this.cfg.endpoint !== 'commands' || !this.isNew || field.key !== 'productId') return;
+    const product = value == null ? null : (this.lookups.products ?? []).find(item =>
+      (item.id ?? item.Id) === value
+    );
+    this.editing.model = product?.model ?? product?.Model ?? '';
+    this.editing.genreId = product?.genreId ?? product?.GenreId ?? null;
+    this.editing.colorId = product?.colorId ?? product?.ColorId ?? null;
+    this.editing.sizeId = product?.sizeId ?? product?.SizeId ?? null;
+    this.editing.imageUrl = product?.imageUrl ?? product?.ImageUrl ?? null;
+  }
+
+  isProductDetail(key: string): boolean {
+    return this.cfg.endpoint === 'commands' && this.isNew &&
+      ['genreId', 'colorId', 'sizeId', 'imageUrl'].includes(key);
+  }
+
   openNewCustomer(): void {
     if (this.cfg.endpoint !== 'commands' || !this.isNew || this.creatingCustomer) return;
     this.customerReturnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
