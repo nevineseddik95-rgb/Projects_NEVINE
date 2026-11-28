@@ -142,6 +142,9 @@ td.ref { font-size: .85rem; }
 .image-field { display: flex; gap: 1rem; align-items: center; }
 .preview { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; background: var(--mist); flex: none; }
 .customer-summary { display: grid; gap: .15rem; padding: .9rem 1rem; margin-bottom: 1.2rem; background: linear-gradient(135deg, #f4edf5, #fff); border: 1px solid var(--line); border-radius: 9px; }
+.order-product-summary { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+.order-product-summary > div { display: grid; gap: .15rem; min-width: 0; }
+.order-product-summary small { overflow-wrap: anywhere; }
 .customer-summary span { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; }
 .customer-summary strong { font: 700 1.2rem var(--head); }
 .customer-summary small { color: var(--muted); }

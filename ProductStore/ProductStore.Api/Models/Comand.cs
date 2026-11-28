@@ -32,6 +32,7 @@ public class Command
     public string? CommissionPaymentNote { get; set; }
     public DateTime? CommissionRemovedAt { get; set; }
     public string? Note { get; set; }
+    public string? CustomizeName { get; set; }
     public string? ImageUrl { get; set; }
     public decimal DepositAmount { get; set; }
     public string PaymentStatus { get; set; } = "Unpaid";

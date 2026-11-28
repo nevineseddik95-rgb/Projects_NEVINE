@@ -22,7 +22,8 @@ public record SaveCommand(
     string? PaymentReference = null,
     string? TrackingNumber = null,
     decimal? CommissionAmount = null,
-    int Quantity = 1);
+    int Quantity = 1,
+    string? CustomizeName = null);
 
 public record ChangeOrderStatus(string Status, string? Note = null, string? TrackingNumber = null);
 
@@ -57,6 +58,7 @@ public sealed record OrderResponse(
     DateTime? CancelledAt,
     decimal Total,
     string? Note,
+    string? CustomizeName,
     string? ImageUrl,
     decimal DepositAmount,
     string PaymentStatus,
@@ -86,6 +88,8 @@ public sealed record CommissionResponse(
 public static class CommandsEndpoints
 {
     private const decimal DefaultCommissionAmount = 500m;
+    private const decimal MinimumDepositRate = 0.40m;
+    private const int MaximumCustomizeNameLength = 200;
 
     public static void MapCommandsEndpoints(this WebApplication app)
     {
@@ -113,8 +117,13 @@ public static class CommandsEndpoints
         {
             var product = await db.Products.FindAsync([dto.ProductId], cancellationToken);
             if (product is null) return Results.BadRequest("Product not found.");
+            var customizeNameError = ValidateCustomizeName(dto.CustomizeName);
+            if (customizeNameError is not null) return Results.BadRequest(customizeNameError);
             if (dto.Quantity is < 1 or > 10) return Results.BadRequest("Each quantity must be between 1 and 10.");
             if (product.Price < 0) return Results.BadRequest("The product price cannot be negative.");
+            var total = product.Price * dto.Quantity;
+            var depositError = ValidateDeposit(dto.DepositAmount, total);
+            if (depositError is not null) return Results.BadRequest(depositError);
             if (!await db.Customers.AnyAsync(c => c.Id == dto.CustomerId, cancellationToken))
                 return Results.BadRequest("Customer not found.");
             if (dto.Total < 0) return Results.BadRequest("The order total cannot be negative.");
@@ -137,9 +146,9 @@ public static class CommandsEndpoints
                 Status = "Pending",
                 PaymentStatus = "Unpaid"
             };
-            Fill(command, dto, product.Price * dto.Quantity);
+            Fill(command, dto, total);
+            ApplyProductDetails(command, product);
             command.CommissionAmount = creator.Role == "Owner" ? 0m : DefaultCommissionAmount;
-            if (string.IsNullOrEmpty(command.ImageUrl)) command.ImageUrl = product.ImageUrl;
 
             db.Commands.Add(command);
             await db.SaveChangesAsync(cancellationToken);
@@ -164,6 +173,8 @@ public static class CommandsEndpoints
         {
             var command = await db.Commands.FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
             if (command is null) return Results.NotFound();
+            var customizeNameError = ValidateCustomizeName(dto.CustomizeName);
+            if (customizeNameError is not null) return Results.BadRequest(customizeNameError);
             if (dto.Total < 0) return Results.BadRequest("The order total cannot be negative.");
             if (dto.CommissionAmount is < 0)
                 return Results.BadRequest("The commission cannot be negative.");
@@ -184,6 +195,10 @@ public static class CommandsEndpoints
             if (!await db.Customers.AnyAsync(c => c.Id == dto.CustomerId, cancellationToken))
                 return Results.BadRequest("Customer not found.");
 
+            var total = calculateTotal ? product!.Price * dto.Quantity : dto.Total;
+            var depositError = ValidateDeposit(dto.DepositAmount, total);
+            if (depositError is not null) return Results.BadRequest(depositError);
+
             var referenceError = await ValidatePaymentReferenceAsync(db, dto.PaymentReference, id, cancellationToken);
             if (referenceError is not null) return Results.BadRequest(referenceError);
 
@@ -197,7 +212,8 @@ public static class CommandsEndpoints
             if (command.CommissionPaidAmount > nextCommission)
                 return Results.BadRequest("Reduce or reverse the recorded commission payout before lowering the commission.");
 
-            Fill(command, dto, calculateTotal ? product!.Price * dto.Quantity : null);
+            Fill(command, dto, calculateTotal ? total : null);
+            if (calculateTotal) ApplyProductDetails(command, product!);
             command.CommissionAmount = nextCommission;
             command.UpdatedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(cancellationToken);
@@ -510,6 +526,7 @@ public static class CommandsEndpoints
                 command.CancelledAt,
                 command.Total,
                 command.Note,
+                command.CustomizeName,
                 command.ImageUrl,
                 command.DepositAmount,
                 command.PaymentStatus,
@@ -517,6 +534,30 @@ public static class CommandsEndpoints
                 command.PaymentMethod);
 
         return query;
+    }
+
+    private static void ApplyProductDetails(Command command, Product product)
+    {
+        command.Model = product.Model;
+        command.GenreId = product.GenreId;
+        command.ColorId = product.ColorId;
+        command.SizeId = product.SizeId;
+        command.ImageUrl = product.ImageUrl;
+    }
+
+    private static string? ValidateCustomizeName(string? customizeName)
+    {
+        return customizeName?.Trim().Length > MaximumCustomizeNameLength
+            ? $"The customization name cannot be longer than {MaximumCustomizeNameLength} characters."
+            : null;
+    }
+
+    private static string? ValidateDeposit(decimal deposit, decimal total)
+    {
+        var minimum = Math.Ceiling(total * MinimumDepositRate);
+        return deposit < minimum
+            ? $"The deposit must be at least {minimum:0} KMF, which is 40% of the total."
+            : null;
     }
 
     private static void Fill(Command command, SaveCommand dto, decimal? calculatedTotal = null)
@@ -531,6 +572,7 @@ public static class CommandsEndpoints
         command.Total = calculatedTotal ?? dto.Total;
         if (calculatedTotal is not null) command.Quantity = dto.Quantity;
         command.Note = dto.Note;
+        command.CustomizeName = string.IsNullOrWhiteSpace(dto.CustomizeName) ? null : dto.CustomizeName.Trim();
         command.ImageUrl = dto.ImageUrl;
         command.DepositAmount = dto.DepositAmount;
         command.PaymentReference = dto.PaymentReference?.Trim();

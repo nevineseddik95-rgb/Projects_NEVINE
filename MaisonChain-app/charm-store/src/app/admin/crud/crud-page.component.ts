@@ -156,6 +156,11 @@ export class CrudPageComponent implements OnInit {
       && this.isFormFieldVisible(f));
   }
   get visibleFormFields(): Field[] { return this.formFields.filter(f => !this.isProductDetail(f.key)); }
+  get productDetailFields(): Field[] {
+    return this.cfg.endpoint === 'commands'
+      ? this.cfg.fields.filter(f => ['genreId', 'colorId', 'sizeId'].includes(f.key))
+      : [];
+  }
   private isFormFieldVisible(field: Field): boolean {
     if (typeof field.showInForm === 'function') return field.showInForm(this.editing ?? {}, this.isNew);
     return field.showInForm ?? field.showInDetail !== false;
@@ -250,6 +255,11 @@ export class CrudPageComponent implements OnInit {
     const quantity = Number(this.editing?.quantity);
     if (!product || !Number.isFinite(quantity) || quantity < 0) return 0;
     return Number(product.price ?? product.Price ?? 0) * quantity;
+  }
+  get minimumDeposit(): number {
+    const total = this.usesCalculatedPricing ? this.calculatedTotal : Number(this.editing?.total);
+    if (!Number.isFinite(total) || total < 0) return 0;
+    return Math.ceil((Math.round(total * 100) * 40) / 10000);
   }
 
   options(f: Field): Option[] {
@@ -365,7 +375,7 @@ export class CrudPageComponent implements OnInit {
   }
 
   isProductDetail(key: string): boolean {
-    return this.cfg.endpoint === 'commands' && this.isNew &&
+    return this.cfg.endpoint === 'commands' &&
       ['genreId', 'colorId', 'sizeId', 'imageUrl'].includes(key);
   }
 
@@ -477,7 +487,15 @@ export class CrudPageComponent implements OnInit {
   save(): void {
     if (this.viewOnly || (this.isNew ? !this.canCreate : !this.canEditRow(this.editing))) return;
     this.saving = true;
-    if (this.usesCalculatedPricing) this.editing.total = this.calculatedTotal;
+    if (this.cfg.endpoint === 'commands') {
+      if (this.usesCalculatedPricing) this.editing.total = this.calculatedTotal;
+      const deposit = Number(this.editing.depositAmount);
+      if (!Number.isFinite(deposit) || deposit < this.minimumDeposit) {
+        this.saving = false;
+        this.error = this.t('api.depositMinimum');
+        return;
+      }
+    }
     const payload: any = {};
     for (const f of this.formFields) payload[f.key] = this.editing[f.key];
     const req = this.isNew

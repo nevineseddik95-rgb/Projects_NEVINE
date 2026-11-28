@@ -391,7 +391,13 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
     [InlineData("Viewer")]
     public async Task Admin_order_total_is_calculated_from_product_price_and_quantity(string role)
     {
-        using var response = await SendJson(HttpMethod.Post, "/commands", role, ApiFixture.OrderSave(1m, quantity: 3));
+        using var response = await SendJson(HttpMethod.Post, "/commands", role, ApiFixture.OrderSave(1m, quantity: 3) with
+        {
+            GenreId = Guid.NewGuid(),
+            ColorId = Guid.NewGuid(),
+            SizeId = null,
+            ImageUrl = "/wrong.jpg"
+        });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var order = await response.Content.ReadFromJsonAsync<OrderResponse>();
         Assert.NotNull(order);
@@ -399,6 +405,11 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         {
             Assert.Equal(3, order.Quantity);
             Assert.Equal(37500m, order.Total);
+            Assert.Equal(15000m, order.DepositAmount);
+            Assert.Equal(ApiFixture.GenreId, order.GenreId);
+            Assert.Equal(ApiFixture.ColorId, order.ColorId);
+            Assert.Equal(ApiFixture.SizeId, order.SizeId);
+            Assert.Equal("/uploads/golden.jpg", order.ImageUrl);
         }
         finally
         {
@@ -413,6 +424,95 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
     {
         using var response = await SendJson(HttpMethod.Post, "/commands", "Viewer", ApiFixture.OrderSave(1m, quantity: quantity));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Owner")]
+    [InlineData("Viewer")]
+    public async Task Admin_order_rejects_deposit_below_40_percent_of_quantity_total(string role)
+    {
+        using var response = await SendJson(HttpMethod.Post, "/commands", role,
+            ApiFixture.OrderSave(1m, quantity: 3, depositAmount: 14999m));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_order_update_recalculates_minimum_deposit_when_quantity_changes()
+    {
+        using var created = await SendJson(HttpMethod.Post, "/commands", "Viewer", ApiFixture.OrderSave(12500m));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var order = await created.Content.ReadFromJsonAsync<OrderResponse>();
+        Assert.NotNull(order);
+        try
+        {
+            using var tooLow = await SendJson(HttpMethod.Put, $"/commands/{order.Id}", "Owner",
+                ApiFixture.OrderSave(1m, quantity: 2, depositAmount: 5000m));
+            Assert.Equal(HttpStatusCode.BadRequest, tooLow.StatusCode);
+
+            using var accepted = await SendJson(HttpMethod.Put, $"/commands/{order.Id}", "Owner",
+                ApiFixture.OrderSave(1m, quantity: 2, depositAmount: 10000m) with
+                {
+                    GenreId = Guid.NewGuid(),
+                    ColorId = Guid.NewGuid(),
+                    SizeId = null,
+                    ImageUrl = "/wrong.jpg"
+                });
+            Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
+
+            using var storedResponse = await Send(HttpMethod.Get, $"/commands/{order.Id}", "Owner");
+            var stored = await storedResponse.Content.ReadFromJsonAsync<OrderResponse>();
+            Assert.NotNull(stored);
+            Assert.Equal(2, stored.Quantity);
+            Assert.Equal(25000m, stored.Total);
+            Assert.Equal(10000m, stored.DepositAmount);
+            Assert.Equal(ApiFixture.GenreId, stored.GenreId);
+            Assert.Equal(ApiFixture.ColorId, stored.ColorId);
+            Assert.Equal(ApiFixture.SizeId, stored.SizeId);
+            Assert.Equal("/uploads/golden.jpg", stored.ImageUrl);
+        }
+        finally
+        {
+            await fixture.RemoveOrderAsync(order.Id);
+        }
+    }
+
+    [Fact]
+    public async Task Admin_order_customization_name_can_be_created_edited_and_cleared()
+    {
+        using var created = await SendJson(HttpMethod.Post, "/commands", "Viewer",
+            ApiFixture.OrderSave(12500m, customizeName: "  Amina's bracelet  "));
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var order = await created.Content.ReadFromJsonAsync<OrderResponse>();
+        Assert.NotNull(order);
+        try
+        {
+            Assert.Equal("Amina's bracelet", order.CustomizeName);
+
+            using var updated = await SendJson(HttpMethod.Put, $"/commands/{order.Id}", "Owner",
+                ApiFixture.OrderSave(12500m, customizeName: "  Personalized gift  "));
+            Assert.Equal(HttpStatusCode.NoContent, updated.StatusCode);
+
+            using var storedResponse = await Send(HttpMethod.Get, $"/commands/{order.Id}", "Owner");
+            var stored = await storedResponse.Content.ReadFromJsonAsync<OrderResponse>();
+            Assert.NotNull(stored);
+            Assert.Equal("Personalized gift", stored.CustomizeName);
+
+            using var tooLong = await SendJson(HttpMethod.Put, $"/commands/{order.Id}", "Owner",
+                ApiFixture.OrderSave(12500m, customizeName: new string('x', 201)));
+            Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+
+            using var cleared = await SendJson(HttpMethod.Put, $"/commands/{order.Id}", "Owner",
+                ApiFixture.OrderSave(12500m, customizeName: "  "));
+            Assert.Equal(HttpStatusCode.NoContent, cleared.StatusCode);
+            using var clearedResponse = await Send(HttpMethod.Get, $"/commands/{order.Id}", "Owner");
+            var clearedOrder = await clearedResponse.Content.ReadFromJsonAsync<OrderResponse>();
+            Assert.NotNull(clearedOrder);
+            Assert.Null(clearedOrder.CustomizeName);
+        }
+        finally
+        {
+            await fixture.RemoveOrderAsync(order.Id);
+        }
     }
 
     [Fact]
@@ -945,7 +1045,7 @@ public sealed class ApiFixture : IAsyncLifetime
             Directory.Delete(contentRoot, true);
     }
 
-    public static SaveCommand OrderSave(decimal total, decimal? commissionAmount = null, int quantity = 1) => new(
+    public static SaveCommand OrderSave(decimal total, decimal? commissionAmount = null, int quantity = 1, decimal? depositAmount = null, string? customizeName = null) => new(
         CustomerId,
         ProductId,
         GenreId,
@@ -956,9 +1056,10 @@ public sealed class ApiFixture : IAsyncLifetime
         total,
         null,
         "/uploads/test.jpg",
-        0m,
+        depositAmount ?? Math.Ceiling(12500m * quantity * 0.40m),
         CommissionAmount: commissionAmount,
-        Quantity: quantity);
+        Quantity: quantity,
+        CustomizeName: customizeName);
 
     private static productStore.Api.Models.Command Command(Guid id, string reference, Guid adminId, decimal total, string status,
         decimal commission) => new()

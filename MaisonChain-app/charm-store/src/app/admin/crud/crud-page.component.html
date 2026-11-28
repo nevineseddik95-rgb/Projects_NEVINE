@@ -221,6 +221,20 @@
       </div>
     }
 
+    @if (cfg.endpoint === 'commands' && !isNew && !viewOnly) {
+      <div class="customer-summary order-product-summary">
+        @if (editing.imageUrl) { <img class="preview" [src]="img(editing.imageUrl)" [alt]="'common.preview' | translate" appImageFallback> }
+        <div>
+          <span>{{ 'common.product' | translate }}</span>
+          <strong>{{ editing.model }}</strong>
+          <small>{{ 'common.price' | translate }}: {{ (selectedProduct?.price ?? selectedProduct?.Price ?? 0) | kmf }}</small>
+          @for (f of productDetailFields; track f.key) {
+            <small>{{ t(f.label) }}: {{ label(editing, f) || '—' }}</small>
+          }
+        </div>
+      </div>
+    }
+
     @if (viewOnly) {
       <dl class="detail-list">
         @for (f of detailFields; track f.key) {
@@ -286,6 +300,9 @@
             } @else if (cfg.endpoint === 'commands' && f.key === 'total' && usesCalculatedPricing) {
               <input [id]="f.key" [name]="f.key" type="number" class="calculated-total" [value]="calculatedTotal" disabled>
               <small class="muted">{{ 'admin.calculatedTotalHint' | translate }}</small>
+            } @else if (cfg.endpoint === 'commands' && f.key === 'depositAmount') {
+              <input [id]="f.key" [name]="f.key" type="number" [min]="minimumDeposit" step="1" [(ngModel)]="editing[f.key]" required>
+              <small class="muted">{{ 'common.minimumDeposit' | translate }}: {{ minimumDeposit | kmf }}</small>
             } @else if (f.type === 'number' || f.type === 'money') {
               <input [id]="f.key" [name]="f.key" type="number" min="0" step="1" [(ngModel)]="editing[f.key]" [required]="!!f.required">
             } @else if (f.type === 'date') {

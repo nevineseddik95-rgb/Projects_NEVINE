@@ -98,11 +98,12 @@ export const COMMANDS: CrudConfig = {
       defaultValue: 500, hideInList: true, ownerOnly: true,
       showInForm: (row, isNew) => !isNew && row.createdByAdminRole === 'Viewer'
     },
-    { key: 'depositAmount', label: 'common.deposit', type: 'money' },
+    { key: 'depositAmount', label: 'common.deposit', type: 'money', required: true },
     { key: 'paymentStatus', label: 'common.payment', type: 'select', readonly: true, options: PAYMENT_STATUSES.map(value => ({ value, label: value })) },
     { key: 'paymentMethod', label: 'common.payMethod', type: 'text', readonly: true, hideInList: true },
     { key: 'paymentReference', label: 'common.transactionId', type: 'text' },
     { key: 'note', label: 'common.internalNote', type: 'textarea', hideInList: true },
+    { key: 'customizeName', label: 'admin.customizeName', type: 'text', hideInList: true },
     { key: 'updatedAt', label: 'common.updated', type: 'datetime', readonly: true, hideInList: true },
     { key: 'deliveredAt', label: 'common.deliveredAt', type: 'datetime', readonly: true, hideInList: true }
   ],

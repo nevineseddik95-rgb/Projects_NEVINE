@@ -37,6 +37,7 @@ protected override void OnModelCreating(ModelBuilder b)
         e.Property(c => c.CommissionAmount).HasPrecision(18, 2);
         e.Property(c => c.CommissionPaidAmount).HasPrecision(18, 2);
         e.Property(c => c.CommissionPaymentNote).HasMaxLength(1000);
+        e.Property(c => c.CustomizeName).HasMaxLength(200);
         e.Property(c => c.CreatedByAdminName).HasMaxLength(100);
         e.Property(c => c.CreatedByAdminRole).HasMaxLength(20);
         e.Property(c => c.CreatedByAdminPhone).HasMaxLength(20);

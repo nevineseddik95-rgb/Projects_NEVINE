@@ -241,6 +241,10 @@ namespace productStore.Api.Data.migrations
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("CustomizeName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 

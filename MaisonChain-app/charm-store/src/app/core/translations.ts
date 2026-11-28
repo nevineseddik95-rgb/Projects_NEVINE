@@ -298,6 +298,7 @@ const en: Record<string, string> = {
   'admin.newCustomerHint': 'Save the customer details, then choose a product to continue the order.',
   'admin.productDetailsHint': 'Genre, color, size, and photo are filled automatically from the selected product.',
   'admin.calculatedTotalHint': 'Calculated automatically from the product price and quantity.',
+  'admin.customizeName': 'Customize name',
   'admin.createCustomer': 'Save and choose product',
   'admin.smsHint': 'Opens your SMS app with the order details ready to send.',
   'admin.confirmDeposit': 'Confirm deposit',
@@ -403,6 +404,7 @@ const en: Record<string, string> = {
   'api.invalidQuantity': 'Each quantity must be between 1 and 10.',
   'api.productUnavailable': 'One of the products in your cart is no longer available.',
   'api.depositMinimum': 'The deposit must be at least 40% of the total.',
+  'api.customizeNameMaximum': 'The customization name cannot be longer than 200 characters.',
   'api.depositMaximum': 'The deposit cannot be more than the total.',
   'api.paymentChecking': 'This payment is already being checked or confirmed.',
   'api.cancelledPayout': 'Cancelled orders cannot receive a commission payout.',
@@ -710,6 +712,7 @@ const fr: Record<string, string> = {
   'admin.newCustomerHint': 'Enregistrez les informations du client, puis choisissez un produit pour continuer la commande.',
   'admin.productDetailsHint': 'Le genre, la couleur, la taille et la photo sont remplis automatiquement à partir du produit sélectionné.',
   'admin.calculatedTotalHint': 'Calculé automatiquement à partir du prix du produit et de la quantité.',
+  'admin.customizeName': 'Nom de personnalisation',
   'admin.createCustomer': 'Enregistrer et choisir un produit',
   'admin.smsHint': 'Ouvre votre application SMS avec les détails de la commande prêts à envoyer.',
   'admin.confirmDeposit': 'Confirmer l’acompte',
@@ -815,6 +818,7 @@ const fr: Record<string, string> = {
   'api.invalidQuantity': 'Chaque quantité doit être comprise entre 1 et 10.',
   'api.productUnavailable': 'L’un des produits de votre panier n’est plus disponible.',
   'api.depositMinimum': 'L’acompte doit représenter au moins 40 % du total.',
+  'api.customizeNameMaximum': 'Le nom de personnalisation ne peut pas dépasser 200 caractères.',
   'api.depositMaximum': 'L’acompte ne peut pas dépasser le total.',
   'api.paymentChecking': 'Ce paiement est déjà en cours de vérification ou confirmé.',
   'api.cancelledPayout': 'Les commandes annulées ne peuvent pas recevoir de versement de commission.',
@@ -873,6 +877,7 @@ export function translateApiMessage(language: Language, message: string): string
   const exact = apiMessageKeys[message];
   if (exact) return translate(language, exact);
   if (message.startsWith('The deposit must be at least ')) return translate(language, 'api.depositMinimum');
+  if (message.startsWith('The customization name cannot be longer than ')) return translate(language, 'api.customizeNameMaximum');
   if (message.startsWith('That email address does not look right.')) return translate(language, 'api.invalidEmail');
   if (message.startsWith('This transaction ID is already linked to another order.')) return translate(language, 'api.transactionLinked');
   return message;
