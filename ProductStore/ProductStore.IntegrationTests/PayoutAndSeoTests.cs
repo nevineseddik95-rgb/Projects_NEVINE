@@ -413,7 +413,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
     }
 
     [Fact]
-    public async Task Admin_created_order_queues_a_customer_email()
+    public async Task Admin_created_order_queues_customer_and_admin_emails()
     {
         using var response = await SendJson(HttpMethod.Post, "/commands", "Viewer", new
         {
@@ -434,6 +434,15 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var order = await response.Content.ReadFromJsonAsync<OrderResponse>();
         Assert.NotNull(order);
+
+        var adminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", order.ReferenceNumber);
+        Assert.NotNull(adminEmail);
+        Assert.Equal("Beauty & Shine admin", adminEmail.ToName);
+        Assert.Contains(order.ReferenceNumber, adminEmail.Subject);
+        Assert.Contains("Test Customer", adminEmail.HtmlBody);
+        Assert.Contains("customer@example.com", adminEmail.HtmlBody);
+        Assert.Contains("Golden &lt;Bracelet&gt;", adminEmail.HtmlBody);
+        Assert.Contains("staff-one", adminEmail.HtmlBody);
 
         var email = fixture.TryTakeEmail("customer@example.com");
         Assert.NotNull(email);
@@ -459,6 +468,14 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             items = new[] { new { productId = ApiFixture.ProductId, quantity = 1 } }
         });
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        using var firstPayload = JsonDocument.Parse(await first.Content.ReadAsStringAsync());
+        var firstReference = firstPayload.RootElement.GetProperty("reference").GetString();
+        Assert.NotNull(firstReference);
+        var firstAdminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", firstReference);
+        Assert.NotNull(firstAdminEmail);
+        Assert.Contains("Alice One", firstAdminEmail.HtmlBody);
+        Assert.Contains("Douala", firstAdminEmail.HtmlBody);
+        Assert.Contains("Storefront", firstAdminEmail.HtmlBody);
 
         var second = await SendJson(HttpMethod.Post, "/checkout", "Owner", new
         {
@@ -472,6 +489,13 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             items = new[] { new { productId = ApiFixture.ProductId, quantity = 1 } }
         });
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        using var secondPayload = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
+        var secondReference = secondPayload.RootElement.GetProperty("reference").GetString();
+        Assert.NotNull(secondReference);
+        var secondAdminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", secondReference);
+        Assert.NotNull(secondAdminEmail);
+        Assert.Contains("Bob Two", secondAdminEmail.HtmlBody);
+        Assert.Contains("Yaounde", secondAdminEmail.HtmlBody);
 
         using var customersResponse = await Send(HttpMethod.Get, "/customers", "Owner");
         Assert.Equal(HttpStatusCode.OK, customersResponse.StatusCode);
@@ -731,11 +755,13 @@ public sealed class ApiFixture : IAsyncLifetime
         await db.SaveChangesAsync();
     }
 
-    public EmailNotification? TryTakeEmail(string recipient)
+    public EmailNotification? TryTakeEmail(string recipient, string? reference = null)
     {
         while (EmailQueue.TryRead(out var notification))
         {
-            if (notification.ToEmail == recipient) return notification;
+            if (notification.ToEmail == recipient
+                && (reference is null || notification.Subject.Contains(reference, StringComparison.Ordinal)))
+                return notification;
         }
         return null;
     }

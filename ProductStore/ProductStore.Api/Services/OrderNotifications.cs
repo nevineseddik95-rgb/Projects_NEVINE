@@ -11,16 +11,21 @@ public sealed class OrderNotifications(
     SmsNotificationQueue smsQueue,
     IConfiguration config)
 {
+    private const string DefaultAdminEmail = "mouayadmohamed8@gmail.com";
+
     public NotificationResult QueueOrderCreated(
         Command order,
         Customer customer,
-        string? paymentInstructions) =>
-        Queue(
+        string? paymentInstructions)
+    {
+        QueueAdminOrderCreated(order, customer);
+        return Queue(
             order,
             customer,
             "Order received",
             "We have received your order. Pay the deposit to start processing.",
             string.IsNullOrWhiteSpace(paymentInstructions) ? null : $"<h3>How to pay</h3><p>{WebUtility.HtmlEncode(paymentInstructions)}</p>");
+    }
 
     public NotificationResult QueuePaymentSubmitted(Command order, Customer customer) =>
         Queue(
@@ -58,6 +63,57 @@ public sealed class OrderNotifications(
             lines.Add($"Note: {Compact(order.CommissionPaymentNote, 120)}");
         lines.Add("Thank you.");
         return smsQueue.TryEnqueue(new SmsNotification(phone, string.Join("\n", lines)));
+    }
+
+    private void QueueAdminOrderCreated(Command order, Customer customer)
+    {
+        var configuredAddress = config["Notifications:AdminEmail"];
+        var adminAddress = string.IsNullOrWhiteSpace(configuredAddress)
+            ? DefaultAdminEmail
+            : configuredAddress.Trim();
+        if (!EmailAddress.TryNormalize(adminAddress, out var adminEmail) || adminEmail.Length == 0) return;
+
+        emailQueue.TryEnqueue(new EmailNotification(
+            adminEmail,
+            "Beauty & Shine admin",
+            $"New order {order.ReferenceNumber} - {order.Model}",
+            BuildAdminNewOrderEmail(order, customer)));
+    }
+
+    private static string BuildAdminNewOrderEmail(Command order, Customer customer)
+    {
+        string E(string? value) => WebUtility.HtmlEncode(value ?? "");
+        string Row(string label, string value) =>
+            $"<tr><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec\">{label}</td><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right\">{value}</td></tr>";
+        var paymentReference = string.IsNullOrWhiteSpace(order.PaymentReference)
+            ? ""
+            : Row("Transaction ID", E(order.PaymentReference));
+        var note = string.IsNullOrWhiteSpace(order.Note)
+            ? ""
+            : $"<p><strong>Order note:</strong> {E(order.Note)}</p>";
+
+        return $"""
+        <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#2a1f2d;line-height:1.5">
+          <h2 style="color:#7d4e7e">New order {E(order.ReferenceNumber)}</h2>
+          <table style="width:100%;border-collapse:collapse">
+            {Row("Customer", E(customer.FullName))}
+            {Row("Phone", E(customer.Phone))}
+            {Row("Email", E(customer.Email))}
+            {Row("Items", E(order.Model))}
+            {Row("Total", Money(order.Total))}
+            {Row("Deposit due", Money(order.DepositAmount))}
+            {Row("Balance", Money(Balance(order)))}
+            {Row("Status", E(order.Status))}
+            {Row("Payment", E(order.PaymentStatus))}
+            {Row("Payment method", E(order.PaymentMethod))}
+            {Row("Submitted by", E(string.IsNullOrWhiteSpace(order.CreatedByAdminName) ? "Storefront" : order.CreatedByAdminName))}
+            {paymentReference}
+            {Row("Delivery address", E(order.DeliveryAddress))}
+          </table>
+          {note}
+          <p>Open the Orders page in your admin dashboard to follow up on this order.</p>
+        </div>
+        """;
     }
 
     public NotificationResult QueueStatusChanged(

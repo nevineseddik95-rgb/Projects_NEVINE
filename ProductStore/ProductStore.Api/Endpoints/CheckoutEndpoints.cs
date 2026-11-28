@@ -156,9 +156,6 @@ public static class CheckoutEndpoints
             var instructions = config[$"Payment:Instructions:{req.PaymentMethod}"] ?? "";
             var notificationResult = notifications.QueueOrderCreated(order, customer, instructions);
 
-            NotifyAdmin(emailQueue, config,
-                $"New order {order.ReferenceNumber} - {summary}",
-                BuildAdminNewOrderEmail(order, name, emailAddress.Length > 0 ? emailAddress : "(not given)", phone));
             await realtime.NotifyAsync(["commands", "customers", "commissions"], cancellationToken);
 
             return Results.Ok(new
@@ -249,31 +246,5 @@ public static class CheckoutEndpoints
         var admin = config["Notifications:AdminEmail"];
         if (EmailAddress.TryNormalize(admin, out var adminEmail) && adminEmail.Length > 0)
             queue.TryEnqueue(new EmailNotification(adminEmail, "Beauty & Shine admin", subject, htmlBody));
-    }
-
-    private static string BuildAdminNewOrderEmail(Command o, string name, string emailAddress, string? phone)
-    {
-        string E(string? s) => WebUtility.HtmlEncode(s ?? "");
-        string Row(string k, string v) =>
-            $"<tr><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec\">{k}</td><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right\">{v}</td></tr>";
-
-        return $"""
-        <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#2a1f2d;line-height:1.5">
-          <h2 style="color:#7d4e7e">New order {E(o.ReferenceNumber)}</h2>
-          <table style="width:100%;border-collapse:collapse">
-            {Row("Customer", E(name))}
-            {Row("Phone", E(phone))}
-            {Row("Email", E(emailAddress))}
-            {Row("Items", E(o.Model))}
-            {Row("Total", Money(o.Total))}
-            {Row("Deposit due", Money(o.DepositAmount))}
-            {Row("Status", E(o.Status))}
-            {Row("Payment", E(o.PaymentStatus))}
-            {Row("Payment method", E(o.PaymentMethod))}
-            {Row("Delivery address", E(o.DeliveryAddress))}
-          </table>
-          <p>The order is waiting for the deposit. Open the Orders page in your admin to follow it up.</p>
-        </div>
-        """;
     }
 }
