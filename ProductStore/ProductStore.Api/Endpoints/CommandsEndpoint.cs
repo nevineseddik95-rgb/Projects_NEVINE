@@ -267,7 +267,7 @@ public static class CommandsEndpoints
 
             var previousStatus = command.Status;
             command.Status = nextStatus;
-            command.StatusNote = note ?? $"Status changed from {previousStatus} to {nextStatus}.";
+            command.StatusNote = note ?? $"Statut modifié : {OrderNotifications.StatusLabel(previousStatus)} → {OrderNotifications.StatusLabel(nextStatus)}.";
             command.TrackingNumber = tracking;
             command.StatusUpdatedAt = DateTime.UtcNow;
             command.UpdatedAt = DateTime.UtcNow;
@@ -310,7 +310,7 @@ public static class CommandsEndpoints
             var customer = await db.Customers.FindAsync([command.CustomerId], cancellationToken);
             var notificationResult = customer is null
                 ? new NotificationResult(false, false)
-                : notifications.QueuePaymentConfirmed(command, customer, "Deposit confirmed");
+                : notifications.QueuePaymentConfirmed(command, customer, "Acompte confirmé");
 
             return Results.Ok(new
             {
@@ -340,7 +340,7 @@ public static class CommandsEndpoints
             var customer = await db.Customers.FindAsync([command.CustomerId], cancellationToken);
             var notificationResult = customer is null
                 ? new NotificationResult(false, false)
-                : notifications.QueuePaymentConfirmed(command, customer, "Payment complete");
+                : notifications.QueuePaymentConfirmed(command, customer, "Paiement complet");
 
             return Results.Ok(new
             {

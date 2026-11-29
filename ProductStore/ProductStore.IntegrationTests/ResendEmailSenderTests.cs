@@ -48,8 +48,8 @@ public sealed class ResendEmailSenderTests
         var sent = await sender.SendAsync(
             "Customer@Example.com",
             "Test Customer",
-            "Order received",
-            "<p>Your <strong>order</strong> is ready.</p>");
+            "Commande reçue",
+            "<p>Votre <strong>commande</strong> est prête.</p>");
 
         Assert.True(sent);
         Assert.NotNull(handler);
@@ -62,9 +62,9 @@ public sealed class ResendEmailSenderTests
         var root = payload.RootElement;
         Assert.Equal("Beauty and Shine By Moucris <orders@example.com>", root.GetProperty("from").GetString());
         Assert.Equal("customer@example.com", Assert.Single(root.GetProperty("to").EnumerateArray()).GetString());
-        Assert.Equal("Order received", root.GetProperty("subject").GetString());
-        Assert.Equal("<p>Your <strong>order</strong> is ready.</p>", root.GetProperty("html").GetString());
-        Assert.Equal("Your order is ready.", root.GetProperty("text").GetString());
+        Assert.Equal("Commande reçue", root.GetProperty("subject").GetString());
+        Assert.Equal("<p>Votre <strong>commande</strong> est prête.</p>", root.GetProperty("html").GetString());
+        Assert.Equal("Votre commande est prête.", root.GetProperty("text").GetString());
     }
 
     [Fact]
@@ -82,7 +82,7 @@ public sealed class ResendEmailSenderTests
             NullLogger<ResendEmailSender>.Instance);
 
         Assert.False(await sender.SendAsync(
-            "customer@example.com", "Customer", "Order received", "<p>Order received.</p>"));
+            "customer@example.com", "Customer", "Commande reçue", "<p>Commande reçue.</p>"));
     }
 
     [Fact]

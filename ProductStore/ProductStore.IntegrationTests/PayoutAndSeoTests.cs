@@ -112,7 +112,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             Assert.Equal(HttpStatusCode.OK, payout.StatusCode);
             var sms = fixture.TryTakeSms("+237650222333", order.ReferenceNumber);
             Assert.NotNull(sms);
-            Assert.Contains("Commission paid", sms.Message);
+            Assert.Contains("Commission payée", sms.Message);
             Assert.StartsWith("Beauty and Shine By Moucris\n", sms.Message);
             Assert.Contains(order.ReferenceNumber, sms.Message);
 
@@ -152,7 +152,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             var paidSms = fixture.TryTakeSms("+237650111222", order.ReferenceNumber);
             Assert.NotNull(paidSms);
             Assert.StartsWith("Beauty and Shine By Moucris\n", paidSms.Message);
-            Assert.Contains("Commission: 500 KMF", paidSms.Message);
+            Assert.Contains("Commission : 500 KMF", paidSms.Message);
             Assert.Contains("Bank transfer", paidSms.Message);
 
             using var repeated = await SendJson(HttpMethod.Post, $"/commissions/{orderId}/payment", "Owner",
@@ -586,20 +586,33 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         var adminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", order.ReferenceNumber);
         Assert.NotNull(adminEmail);
         Assert.Equal("Beauty and Shine By Moucris", adminEmail.ToName);
+        Assert.StartsWith("Nouvelle commande", adminEmail.Subject);
         Assert.Contains(order.ReferenceNumber, adminEmail.Subject);
+        Assert.Contains("<div lang=\"fr\"", adminEmail.HtmlBody);
         Assert.Contains("Beauty and Shine By Moucris", adminEmail.HtmlBody);
+        Assert.Contains("Nouvelle commande", adminEmail.HtmlBody);
         Assert.Contains("Test Customer", adminEmail.HtmlBody);
         Assert.Contains("customer@example.com", adminEmail.HtmlBody);
         Assert.Contains("Golden &lt;Bracelet&gt;", adminEmail.HtmlBody);
         Assert.Contains("staff-one", adminEmail.HtmlBody);
+        Assert.Contains("En attente", adminEmail.HtmlBody);
+        Assert.Contains("Non payée", WebUtility.HtmlDecode(adminEmail.HtmlBody));
+        Assert.DoesNotContain("New order", adminEmail.HtmlBody);
 
         var email = fixture.TryTakeEmail("customer@example.com");
         Assert.NotNull(email);
         Assert.Equal("Test Customer", email.ToName);
+        Assert.StartsWith("Commande reçue", email.Subject);
         Assert.Contains(order.ReferenceNumber, email.Subject);
+        Assert.Contains("<div lang=\"fr\"", email.HtmlBody);
         Assert.Contains("Beauty and Shine By Moucris", email.HtmlBody);
+        Assert.Contains("Bonjour Test Customer", email.HtmlBody);
+        Assert.Contains("Statut de la commande", email.HtmlBody);
+        Assert.Contains("En attente", email.HtmlBody);
+        Assert.Contains("Non payée", WebUtility.HtmlDecode(email.HtmlBody));
         Assert.Contains("Golden &lt;Bracelet&gt;", email.HtmlBody);
         Assert.Contains("Douala", email.HtmlBody);
+        Assert.DoesNotContain("Hello ", email.HtmlBody);
     }
 
     [Theory]
@@ -695,10 +708,12 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         var firstAdminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", firstReference);
         Assert.NotNull(firstAdminEmail);
         Assert.Equal("Beauty and Shine By Moucris", firstAdminEmail.ToName);
+        Assert.StartsWith("Nouvelle commande", firstAdminEmail.Subject);
         Assert.Contains("Beauty and Shine By Moucris", firstAdminEmail.HtmlBody);
         Assert.Contains("Alice One", firstAdminEmail.HtmlBody);
         Assert.Contains("Douala", firstAdminEmail.HtmlBody);
-        Assert.Contains("Storefront", firstAdminEmail.HtmlBody);
+        Assert.Contains("Boutique en ligne", firstAdminEmail.HtmlBody);
+        Assert.DoesNotContain("Storefront", firstAdminEmail.HtmlBody);
 
         var second = await SendJson(HttpMethod.Post, "/checkout", "Owner", new
         {
@@ -725,6 +740,11 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         var customerSms = fixture.TryTakeSms("+2693212346", secondReference);
         Assert.NotNull(customerSms);
         Assert.StartsWith("Beauty and Shine By Moucris\n", customerSms.Message);
+        Assert.Contains("Commande reçue", customerSms.Message);
+        Assert.Contains("Statut : En attente | Paiement : Non payée", customerSms.Message);
+        Assert.Contains("Articles : Golden <Bracelet>", customerSms.Message);
+        Assert.Contains("Total : 12 500 KMF | Acompte : 5 000 KMF | Solde : 7 500 KMF", customerSms.Message);
+        Assert.Contains("Conservez cette référence pour le suivi.", customerSms.Message);
         Assert.Contains(secondReference, customerSms.Message);
 
         using var customersResponse = await Send(HttpMethod.Get, "/customers", "Owner");
@@ -743,6 +763,155 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.NotNull(orders);
         Assert.Contains(orders, order => order.CustomerName == "Alice One" && order.DeliveryAddress == "Douala");
         Assert.Contains(orders, order => order.CustomerName == "Bob Two" && order.DeliveryAddress == "Yaounde");
+    }
+
+    [Fact]
+    public async Task Order_email_and_sms_notifications_use_french_through_the_full_workflow()
+    {
+        const string email = "french-notifications@example.com";
+        const string phone = "+2693212399";
+        using var checkout = await SendJson(HttpMethod.Post, "/checkout", "Owner", new
+        {
+            fullName = "Cliente Française",
+            email,
+            phone,
+            smsUpdates = true,
+            deliveryAddress = "Moroni",
+            depositAmount = 5000m,
+            paymentMethod = "MVola",
+            items = new[] { new { productId = ApiFixture.ProductId, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
+        using var checkoutPayload = JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
+        var reference = checkoutPayload.RootElement.GetProperty("reference").GetString();
+        Assert.NotNull(reference);
+
+        var createdAdminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", reference);
+        Assert.NotNull(createdAdminEmail);
+        Assert.StartsWith("Nouvelle commande", createdAdminEmail.Subject);
+        Assert.Contains("Boutique en ligne", createdAdminEmail.HtmlBody);
+
+        var createdEmail = fixture.TryTakeEmail(email, reference);
+        Assert.NotNull(createdEmail);
+        Assert.Equal($"Commande reçue - {reference}", createdEmail.Subject);
+        Assert.Contains("Nous avons bien reçu votre commande", WebUtility.HtmlDecode(createdEmail.HtmlBody));
+        Assert.Contains("Bonjour Cliente Française", WebUtility.HtmlDecode(createdEmail.HtmlBody));
+        Assert.Contains("Statut de la commande", createdEmail.HtmlBody);
+        Assert.Contains("En attente", createdEmail.HtmlBody);
+        Assert.Contains("Non payée", WebUtility.HtmlDecode(createdEmail.HtmlBody));
+
+        var createdSms = fixture.TryTakeSms(phone, reference);
+        Assert.NotNull(createdSms);
+        Assert.Contains("Commande reçue", createdSms.Message);
+        Assert.Contains("Statut : En attente | Paiement : Non payée", createdSms.Message);
+
+        using var ordersResponse = await Send(HttpMethod.Get, "/commands", "Owner");
+        Assert.Equal(HttpStatusCode.OK, ordersResponse.StatusCode);
+        var orders = await ordersResponse.Content.ReadFromJsonAsync<List<OrderResponse>>();
+        Assert.NotNull(orders);
+        var order = Assert.Single(orders, row => row.ReferenceNumber == reference);
+
+        try
+        {
+            using var payment = await SendJson(HttpMethod.Post, $"/checkout/{reference}/payment", "Owner", new
+            {
+                email,
+                phone,
+                transactionId = "MVOLA-FR-001"
+            });
+            Assert.Equal(HttpStatusCode.OK, payment.StatusCode);
+
+            var paymentEmails = new List<EmailNotification>();
+            while (fixture.EmailQueue.TryRead(out var queuedEmail))
+                paymentEmails.Add(queuedEmail);
+            var paymentEmail = Assert.Single(paymentEmails,
+                item => item.ToEmail == email && item.Subject.Contains(reference, StringComparison.Ordinal));
+            Assert.Equal($"Paiement reçu, vérification en cours - {reference}", paymentEmail.Subject);
+            Assert.Contains("Nous avons reçu votre identifiant de transaction", WebUtility.HtmlDecode(paymentEmail.HtmlBody));
+            Assert.Contains("Paiement soumis", paymentEmail.HtmlBody);
+            Assert.Contains("Identifiant de transaction", paymentEmail.HtmlBody);
+            Assert.Contains("MVOLA-FR-001", paymentEmail.HtmlBody);
+
+            var paymentSms = fixture.TryTakeSms(phone, reference);
+            Assert.NotNull(paymentSms);
+            Assert.Contains("Paiement reçu, vérification en cours", paymentSms.Message);
+            Assert.Contains("Paiement : Paiement soumis", paymentSms.Message);
+            Assert.Contains("Transaction : MVOLA-FR-001", paymentSms.Message);
+
+            var paymentAdminEmail = Assert.Single(paymentEmails,
+                item => item.ToEmail == "mouayadmohamed8@gmail.com" && item.Subject.Contains(reference, StringComparison.Ordinal));
+            Assert.Equal($"Paiement soumis pour {reference}", paymentAdminEmail.Subject);
+            Assert.Contains("indique avoir versé l’acompte", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
+            Assert.Contains("Identifiant de transaction", paymentAdminEmail.HtmlBody);
+            Assert.Contains("Vérifiez-le dans votre relevé MVola", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
+            Assert.Contains("Confirmer l’acompte", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
+
+            using var confirmed = await SendJson(HttpMethod.Post, $"/commands/{order.Id}/confirm-payment", "Owner", new { });
+            Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+            var confirmedEmail = fixture.TryTakeEmail(email, reference);
+            Assert.NotNull(confirmedEmail);
+            Assert.Equal($"Acompte confirmé - {reference}", confirmedEmail.Subject);
+            Assert.Contains("Votre acompte est confirmé", WebUtility.HtmlDecode(confirmedEmail.HtmlBody));
+            Assert.Contains("Acompte payé", WebUtility.HtmlDecode(confirmedEmail.HtmlBody));
+            var confirmedSms = fixture.TryTakeSms(phone, reference);
+            Assert.NotNull(confirmedSms);
+            Assert.Contains("Acompte confirmé", confirmedSms.Message);
+            Assert.Contains("Paiement : Acompte payé", confirmedSms.Message);
+
+            using var processing = await SendJson(HttpMethod.Post, $"/commands/{order.Id}/status", "Owner", new { status = "Processing" });
+            Assert.Equal(HttpStatusCode.OK, processing.StatusCode);
+            var processingEmail = fixture.TryTakeEmail(email, reference);
+            Assert.NotNull(processingEmail);
+            Assert.Equal($"Mise à jour de commande : En traitement - {reference}", processingEmail.Subject);
+            Assert.Contains("Le statut de votre commande est passé de En attente à En traitement.", WebUtility.HtmlDecode(processingEmail.HtmlBody));
+            Assert.Contains("Statut modifié : En attente → En traitement.", WebUtility.HtmlDecode(processingEmail.HtmlBody));
+            var processingSms = fixture.TryTakeSms(phone, reference);
+            Assert.NotNull(processingSms);
+            Assert.Contains("Statut : En traitement | Paiement : Acompte payé", processingSms.Message);
+            Assert.Contains("Mise à jour : Statut modifié : En attente → En traitement.", processingSms.Message);
+
+            using var shipped = await SendJson(HttpMethod.Post, $"/commands/{order.Id}/status", "Owner", new { status = "Shipped" });
+            Assert.Equal(HttpStatusCode.OK, shipped.StatusCode);
+            using var shippedPayload = JsonDocument.Parse(await shipped.Content.ReadAsStringAsync());
+            var tracking = shippedPayload.RootElement.GetProperty("trackingNumber").GetString();
+            Assert.False(string.IsNullOrWhiteSpace(tracking));
+            var shippedEmail = fixture.TryTakeEmail(email, reference);
+            Assert.NotNull(shippedEmail);
+            Assert.Equal($"Mise à jour de commande : Expédiée - {reference}", shippedEmail.Subject);
+            Assert.Contains("Numéro de suivi", shippedEmail.HtmlBody);
+            Assert.Contains(tracking!, shippedEmail.HtmlBody);
+            var shippedSms = fixture.TryTakeSms(phone, reference);
+            Assert.NotNull(shippedSms);
+            Assert.Contains($"Suivi : {tracking}", shippedSms.Message);
+
+            using var paid = await SendJson(HttpMethod.Post, $"/commands/{order.Id}/mark-paid-in-full", "Owner", new { });
+            Assert.Equal(HttpStatusCode.OK, paid.StatusCode);
+            var paidEmail = fixture.TryTakeEmail(email, reference);
+            Assert.NotNull(paidEmail);
+            Assert.Equal($"Paiement complet - {reference}", paidEmail.Subject);
+            Assert.Contains("Votre paiement est complet. Merci.", paidEmail.HtmlBody);
+            Assert.Contains("Payée en totalité", WebUtility.HtmlDecode(paidEmail.HtmlBody));
+            var paidSms = fixture.TryTakeSms(phone, reference);
+            Assert.NotNull(paidSms);
+            Assert.Contains("Paiement complet", paidSms.Message);
+            Assert.Contains("Paiement : Payée en totalité", paidSms.Message);
+
+            using var delivered = await SendJson(HttpMethod.Post, $"/commands/{order.Id}/status", "Owner", new { status = "Delivered" });
+            Assert.Equal(HttpStatusCode.OK, delivered.StatusCode);
+            var deliveredEmail = fixture.TryTakeEmail(email, reference);
+            Assert.NotNull(deliveredEmail);
+            Assert.Equal($"Commande livrée - {reference}", deliveredEmail.Subject);
+            Assert.Contains("Votre commande est passée du statut Expédiée à Livrée.", WebUtility.HtmlDecode(deliveredEmail.HtmlBody));
+            Assert.Contains("Merci d’avoir acheté chez Beauty and Shine By Moucris.", WebUtility.HtmlDecode(deliveredEmail.HtmlBody));
+            var deliveredSms = fixture.TryTakeSms(phone, reference);
+            Assert.NotNull(deliveredSms);
+            Assert.Contains("Commande livrée", deliveredSms.Message);
+            Assert.Contains("Statut : Livrée | Paiement : Payée en totalité", deliveredSms.Message);
+        }
+        finally
+        {
+            await fixture.RemoveOrderAsync(order.Id);
+        }
     }
 
     [Fact]
@@ -933,6 +1102,7 @@ public sealed class ApiFixture : IAsyncLifetime
         builder.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Seo:CanonicalOrigin"] = "https://example.test",
+            ["Notifications:AdminEmail"] = "mouayadmohamed8@gmail.com",
             ["Sms:Provider"] = "Vonage"
         });
         builder.WebHost.UseTestServer();

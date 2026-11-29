@@ -7,7 +7,7 @@ import { AuthService } from '../core/auth.service';
 import { LanguageService } from '../core/language.service';
 import { RealtimeService } from '../core/realtime.service';
 import { TranslatePipe } from '../core/translate.pipe';
-import { TranslationParams } from '../core/translations';
+import { TranslationParams, translate } from '../core/translations';
 
 interface CommissionRow {
   orderId: string;
@@ -314,15 +314,16 @@ export class CommissionsComponent implements OnInit, OnDestroy {
   smsHref(row: CommissionRow): string | null {
     const phone = String(row.adminPhone ?? '').replace(/[^\d+]/g, '');
     if (!phone) return null;
+    const amount = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 }).format(row.paidAmount) + ' KMF';
     const lines = [
       'Beauty and Shine By Moucris',
-      this.t('commissions.smsMessage', {
+      translate('fr', 'commissions.smsMessage', {
         name: row.adminName,
         reference: row.referenceNumber,
-        amount: this.formatMoney(row.paidAmount, 2)
+        amount
       })
     ];
-    if (row.paymentNote) lines.push(`${this.t('commissions.paymentNote')}: ${row.paymentNote}`);
+    if (row.paymentNote) lines.push(`${translate('fr', 'commissions.paymentNote')} : ${row.paymentNote}`);
     return `sms:${phone}?body=${encodeURIComponent(lines.join('\n'))}`;
   }
 

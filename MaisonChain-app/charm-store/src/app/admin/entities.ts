@@ -1,5 +1,5 @@
 import { CrudConfig, ORDER_STATUSES, PAYMENT_STATUSES } from '../core/models';
-import { initialLanguage, translate } from '../core/translations';
+import { translate } from '../core/translations';
 
 export const PRODUCTS: CrudConfig = {
   title: 'admin.products', singular: 'admin.product', endpoint: 'products',
@@ -35,10 +35,10 @@ const orderSmsHref = (row: any): string | null => {
   const phone = String(row.customerPhone ?? '').replace(/[^\d+]/g, '');
   if (!phone) return null;
 
-  const language = initialLanguage();
+  const language = 'fr';
   const t = (key: string, params: Record<string, string | number> = {}) => translate(language, key, params);
   const money = (value: any) => {
-    const locale = language === 'fr' ? 'fr-FR' : 'en-US';
+    const locale = 'fr-FR';
     return `${Math.round(Number(value) || 0).toLocaleString(locale).replace(/[\u202f\u00a0]/g, ' ')} KMF`;
   };
   const balance = row.paymentStatus === 'Paid in full'

@@ -223,10 +223,10 @@ public static class CheckoutEndpoints
 
             var notificationResult = notifications.QueuePaymentSubmitted(order, customer);
             NotifyAdmin(emailQueue, config,
-                $"Payment submitted for {order.ReferenceNumber}",
-                $"<p>{WebUtility.HtmlEncode(customer.FullName)} says they paid the deposit for order <strong>{WebUtility.HtmlEncode(order.ReferenceNumber)}</strong> ({Money(order.DepositAmount)}).</p>" +
-                $"<p>Transaction ID: <strong>{WebUtility.HtmlEncode(order.PaymentReference)}</strong></p>" +
-                "<p>Check it in your MVola statement, then press <em>Confirm deposit</em> on the admin Orders page.</p>");
+                $"Paiement soumis pour {order.ReferenceNumber}",
+                $"<p>{WebUtility.HtmlEncode(customer.FullName)} indique avoir versé l’acompte pour la commande <strong>{WebUtility.HtmlEncode(order.ReferenceNumber)}</strong> ({Money(order.DepositAmount)}).</p>" +
+                $"<p>Identifiant de transaction : <strong>{WebUtility.HtmlEncode(order.PaymentReference)}</strong></p>" +
+                "<p>Vérifiez-le dans votre relevé MVola, puis cliquez sur <em>Confirmer l’acompte</em> dans la page Commandes de l’administration.</p>");
             await realtime.NotifyAsync(["commands"], cancellationToken);
 
             return Results.Ok(new
@@ -250,6 +250,6 @@ public static class CheckoutEndpoints
                 adminEmail,
                 "Beauty and Shine By Moucris",
                 subject,
-                $"<p><strong>Beauty and Shine By Moucris</strong></p>{htmlBody}"));
+                $"<div lang='fr'><p><strong>Beauty and Shine By Moucris</strong></p>{htmlBody}</div>"));
     }
 }
