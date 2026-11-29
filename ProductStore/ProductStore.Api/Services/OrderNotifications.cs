@@ -53,7 +53,7 @@ public sealed class OrderNotifications(
 
         var lines = new List<string>
         {
-            "Beauty & Shine",
+            "Beauty and Shine By Moucris",
             "Commission paid",
             $"Hello {adminName},",
             $"Ref: {order.ReferenceNumber}",
@@ -75,7 +75,7 @@ public sealed class OrderNotifications(
 
         emailQueue.TryEnqueue(new EmailNotification(
             adminEmail,
-            "Beauty & Shine admin",
+            "Beauty and Shine By Moucris",
             $"New order {order.ReferenceNumber} - {order.Model}",
             BuildAdminNewOrderEmail(order, customer)));
     }
@@ -111,6 +111,7 @@ public sealed class OrderNotifications(
             {Row("Delivery address", E(order.DeliveryAddress))}
           </table>
           {note}
+          <p style="color:#75677a;font-size:13px;margin-top:24px">Beauty and Shine By Moucris · Admin order notification.</p>
           <p>Open the Orders page in your admin dashboard to follow up on this order.</p>
         </div>
         """;
@@ -125,7 +126,7 @@ public sealed class OrderNotifications(
                 order,
                 customer,
                 "Order delivered",
-                $"Your order changed from {previousStatus} to Delivered. Thank you for shopping with Beauty & Shine.")
+                $"Your order changed from {previousStatus} to Delivered. Thank you for shopping with Beauty and Shine By Moucris.")
             : Queue(
                 order,
                 customer,
@@ -196,7 +197,7 @@ public sealed class OrderNotifications(
           </table>
           {note}
           {extraHtml}
-          <p style="color:#75677a;font-size:13px;margin-top:24px">Keep this email and your reference number for follow-up. Beauty &amp; Shine.</p>
+          <p style="color:#75677a;font-size:13px;margin-top:24px">Keep this email and your reference number for follow-up. Beauty and Shine By Moucris.</p>
         </div>
         """;
     }
@@ -205,7 +206,7 @@ public sealed class OrderNotifications(
     {
         var lines = new List<string>
         {
-            "Beauty & Shine",
+            "Beauty and Shine By Moucris",
             headline,
             $"Ref: {order.ReferenceNumber}",
             $"Status: {order.Status} | Payment: {order.PaymentStatus}",

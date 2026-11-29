@@ -96,7 +96,7 @@ public sealed class VonageSmsSender(
     {
         var apiKey = config["Sms:ApiKey"];
         var apiSecret = config["Sms:ApiSecret"];
-        var from = config["Sms:From"] ?? "BeautyAndShine";
+        var from = config["Sms:From"] ?? "Moucris";
 
         if (string.IsNullOrWhiteSpace(apiKey)
             || string.IsNullOrWhiteSpace(apiSecret)

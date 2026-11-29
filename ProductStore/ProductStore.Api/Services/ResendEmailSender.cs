@@ -43,11 +43,13 @@ public sealed class ResendEmailSender(
             logger.LogError("The customer email address is missing or invalid.");
             return false;
         }
-        if (!EmailAddress.TryNormalize(config["Resend:From"], out _))
+        if (!EmailAddress.TryNormalize(config["Resend:From"], out var senderAddress))
         {
             logger.LogError("Resend__From is invalid.");
             return false;
         }
+
+        var sender = $"Beauty and Shine By Moucris <{senderAddress}>";
 
         var textBody = WebUtility.HtmlDecode(Regex.Replace(htmlBody, "<[^>]+>", " "));
         textBody = Regex.Replace(textBody, "\\s+", " ").Trim();
@@ -55,7 +57,7 @@ public sealed class ResendEmailSender(
         {
             Content = JsonContent.Create(new
             {
-                from = config["Resend:From"]!.Trim(),
+                from = sender,
                 to = new[] { recipient },
                 subject,
                 html = htmlBody,

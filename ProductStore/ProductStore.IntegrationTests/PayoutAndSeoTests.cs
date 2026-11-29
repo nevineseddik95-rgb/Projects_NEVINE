@@ -113,6 +113,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             var sms = fixture.TryTakeSms("+237650222333", order.ReferenceNumber);
             Assert.NotNull(sms);
             Assert.Contains("Commission paid", sms.Message);
+            Assert.StartsWith("Beauty and Shine By Moucris\n", sms.Message);
             Assert.Contains(order.ReferenceNumber, sms.Message);
 
             using var removed = await Send(HttpMethod.Delete, $"/commissions/{orderId}", "Owner");
@@ -150,6 +151,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             Assert.Equal(HttpStatusCode.OK, full.StatusCode);
             var paidSms = fixture.TryTakeSms("+237650111222", order.ReferenceNumber);
             Assert.NotNull(paidSms);
+            Assert.StartsWith("Beauty and Shine By Moucris\n", paidSms.Message);
             Assert.Contains("Commission: 500 KMF", paidSms.Message);
             Assert.Contains("Bank transfer", paidSms.Message);
 
@@ -583,8 +585,9 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
 
         var adminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", order.ReferenceNumber);
         Assert.NotNull(adminEmail);
-        Assert.Equal("Beauty & Shine admin", adminEmail.ToName);
+        Assert.Equal("Beauty and Shine By Moucris", adminEmail.ToName);
         Assert.Contains(order.ReferenceNumber, adminEmail.Subject);
+        Assert.Contains("Beauty and Shine By Moucris", adminEmail.HtmlBody);
         Assert.Contains("Test Customer", adminEmail.HtmlBody);
         Assert.Contains("customer@example.com", adminEmail.HtmlBody);
         Assert.Contains("Golden &lt;Bracelet&gt;", adminEmail.HtmlBody);
@@ -594,6 +597,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.NotNull(email);
         Assert.Equal("Test Customer", email.ToName);
         Assert.Contains(order.ReferenceNumber, email.Subject);
+        Assert.Contains("Beauty and Shine By Moucris", email.HtmlBody);
         Assert.Contains("Golden &lt;Bracelet&gt;", email.HtmlBody);
         Assert.Contains("Douala", email.HtmlBody);
     }
@@ -690,6 +694,8 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.NotNull(firstReference);
         var firstAdminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", firstReference);
         Assert.NotNull(firstAdminEmail);
+        Assert.Equal("Beauty and Shine By Moucris", firstAdminEmail.ToName);
+        Assert.Contains("Beauty and Shine By Moucris", firstAdminEmail.HtmlBody);
         Assert.Contains("Alice One", firstAdminEmail.HtmlBody);
         Assert.Contains("Douala", firstAdminEmail.HtmlBody);
         Assert.Contains("Storefront", firstAdminEmail.HtmlBody);
@@ -699,7 +705,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             fullName = "Bob Two",
             email,
             phone = "+269 321 2346",
-            smsUpdates = false,
+            smsUpdates = true,
             deliveryAddress = "Yaounde",
             depositAmount = 5000m,
             paymentMethod = "MVola",
@@ -711,8 +717,15 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.NotNull(secondReference);
         var secondAdminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", secondReference);
         Assert.NotNull(secondAdminEmail);
+        Assert.Equal("Beauty and Shine By Moucris", secondAdminEmail.ToName);
+        Assert.Contains("Beauty and Shine By Moucris", secondAdminEmail.HtmlBody);
         Assert.Contains("Bob Two", secondAdminEmail.HtmlBody);
         Assert.Contains("Yaounde", secondAdminEmail.HtmlBody);
+
+        var customerSms = fixture.TryTakeSms("+2693212346", secondReference);
+        Assert.NotNull(customerSms);
+        Assert.StartsWith("Beauty and Shine By Moucris\n", customerSms.Message);
+        Assert.Contains(secondReference, customerSms.Message);
 
         using var customersResponse = await Send(HttpMethod.Get, "/customers", "Owner");
         Assert.Equal(HttpStatusCode.OK, customersResponse.StatusCode);
@@ -746,6 +759,19 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
     }
 
     [Fact]
+    public async Task Home_page_metadata_uses_the_current_brand_name()
+    {
+        using var response = await fixture.Client.GetAsync("/index.html");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+
+        Assert.Contains("<title>Beauty and Shine By Moucris |", html);
+        Assert.Contains("<meta property=\"og:site_name\" content=\"Beauty and Shine By Moucris\">", html);
+        Assert.Contains("\"@type\":\"Store\",\"name\":\"Beauty and Shine By Moucris\"", html);
+        Assert.DoesNotContain("Beauty &amp; Shine", html);
+    }
+
+    [Fact]
     public async Task Product_html_defaults_to_french_with_localized_metadata_json_ld_and_crawler_text()
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/product/{ApiFixture.ProductId}");
@@ -755,7 +781,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("<html lang=\"fr\"", html);
-        Assert.Contains("<title>Golden &lt;Bracelet&gt; | Beauty &amp; Shine</title>", html);
+        Assert.Contains("<title>Golden &lt;Bracelet&gt; | Beauty and Shine By Moucris</title>", html);
         Assert.Contains("<link rel=\"canonical\" href=\"https://example.test/product/", html);
         var descriptionTag = Regex.Match(html, "<meta name=\"description\"[^>]*>").Value;
         Assert.True(html.Contains("D&#233;couvrez Golden &lt;Bracelet&gt;"), descriptionTag);
@@ -771,6 +797,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.True(structured.RootElement.TryGetProperty("@type", out _), match.Groups[1].Value);
         Assert.Equal("Product", structured.RootElement.GetProperty("@type").GetString());
         Assert.Equal("Golden <Bracelet>", structured.RootElement.GetProperty("name").GetString());
+        Assert.Equal("Beauty and Shine By Moucris", structured.RootElement.GetProperty("brand").GetProperty("name").GetString());
         Assert.Equal("12500.00", structured.RootElement.GetProperty("offers").GetProperty("price").GetString());
         Assert.Equal("KMF", structured.RootElement.GetProperty("offers").GetProperty("priceCurrency").GetString());
     }

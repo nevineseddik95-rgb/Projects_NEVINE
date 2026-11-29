@@ -13,7 +13,7 @@ import { TranslatePipe } from '../../core/translate.pipe';
   template: `
     <section class="login">
       <div class="login-art" aria-hidden="true">
-        <p class="login-mark">Beauty & Shine</p>
+        <p class="login-mark">Beauty and Shine By Moucris</p>
         <p class="login-line">{{ 'login.tagline' | translate }}</p>
       </div>
       <form class="login-card" #f="ngForm" (ngSubmit)="submit()">

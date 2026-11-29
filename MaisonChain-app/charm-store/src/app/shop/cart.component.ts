@@ -13,7 +13,7 @@ import { TranslatePipe } from '../core/translate.pipe';
   imports: [KmfPipe, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
-      <a class="brand" routerLink="/">Beauty & Shine</a>
+      <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav">
         <a class="nav-link" routerLink="/">{{ 'shop.backToProducts' | translate }}</a>
         <app-language-switcher />

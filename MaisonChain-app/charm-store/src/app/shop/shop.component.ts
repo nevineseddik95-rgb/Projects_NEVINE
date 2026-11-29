@@ -30,7 +30,7 @@ interface Product {
   imports: [KmfPipe, DatePipe, FormsModule, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
-      <a class="brand" routerLink="/">Beauty & Shine</a>
+      <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav" [attr.aria-label]="'shop.allProducts' | translate">
         <a class="nav-link" routerLink="/favorites">{{ 'shop.favorites' | translate }} <span class="nav-badge">{{ favs.count() }}</span></a>
         <a class="nav-link" routerLink="/cart">{{ 'shop.cart' | translate }} <span class="nav-badge">{{ cart.count() }}</span></a>

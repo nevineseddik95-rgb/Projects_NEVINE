@@ -315,7 +315,7 @@ export class CommissionsComponent implements OnInit, OnDestroy {
     const phone = String(row.adminPhone ?? '').replace(/[^\d+]/g, '');
     if (!phone) return null;
     const lines = [
-      'Beauty & Shine',
+      'Beauty and Shine By Moucris',
       this.t('commissions.smsMessage', {
         name: row.adminName,
         reference: row.referenceNumber,

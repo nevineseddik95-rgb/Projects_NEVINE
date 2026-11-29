@@ -26,7 +26,7 @@ interface Product {
   imports: [KmfPipe, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
-      <a class="brand" routerLink="/">Beauty & Shine</a>
+      <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav" [attr.aria-label]="'shop.allProducts' | translate">
         <a class="nav-link" routerLink="/">{{ 'shop.allProducts' | translate }}</a>
         <a class="nav-link" routerLink="/cart">{{ 'shop.cart' | translate }} <span class="nav-badge">{{ cart.count() }}</span></a>

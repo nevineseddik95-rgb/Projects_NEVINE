@@ -30,7 +30,7 @@ interface CheckoutResult {
   imports: [KmfPipe, FormsModule, RouterLink, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
-      <a class="brand" routerLink="/">Beauty & Shine</a>
+      <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav">
         <a class="nav-link" routerLink="/cart">{{ 'checkout.backToCart' | translate }}</a>
         <app-language-switcher />

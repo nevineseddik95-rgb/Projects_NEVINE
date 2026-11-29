@@ -45,7 +45,7 @@ const orderSmsHref = (row: any): string | null => {
     ? 0
     : Math.max(0, Number(row.total) - Number(row.depositAmount));
   const lines = [
-    'Beauty & Shine',
+    'Beauty and Shine By Moucris',
     row.customerName ? t('admin.smsHello', { name: row.customerName }) : '',
     t('admin.smsOrder', { reference: row.referenceNumber }),
     t('admin.smsStatus', {

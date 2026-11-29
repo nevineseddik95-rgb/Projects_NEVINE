@@ -246,6 +246,10 @@ public static class CheckoutEndpoints
     {
         var admin = config["Notifications:AdminEmail"];
         if (EmailAddress.TryNormalize(admin, out var adminEmail) && adminEmail.Length > 0)
-            queue.TryEnqueue(new EmailNotification(adminEmail, "Beauty & Shine admin", subject, htmlBody));
+            queue.TryEnqueue(new EmailNotification(
+                adminEmail,
+                "Beauty and Shine By Moucris",
+                subject,
+                $"<p><strong>Beauty and Shine By Moucris</strong></p>{htmlBody}"));
     }
 }

@@ -28,7 +28,7 @@ interface Product {
   imports: [RouterLink, ImageFallbackDirective, KmfPipe, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
-      <a class="brand" routerLink="/">Beauty &amp; Shine</a>
+      <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav" [attr.aria-label]="'shop.allProducts' | translate">
         <a class="nav-link" routerLink="/favorites">{{ 'shop.favorites' | translate }} <span class="nav-badge">{{ favs.count() }}</span></a>
         <a class="nav-link" routerLink="/cart">{{ 'shop.cart' | translate }} <span class="nav-badge">{{ cart.count() }}</span></a>
@@ -146,8 +146,8 @@ export class ProductComponent implements OnInit, OnDestroy {
     if (!this.item) return '';
     const details = `${this.item.color}${this.item.size ? `${this.language.language() === 'fr' ? ', taille ' : ', size '}${this.item.size}` : ''}`;
     return this.language.language() === 'fr'
-      ? `Découvrez ${this.item.model}, ${this.item.genre || 'un bijou'} Beauty & Shine. ${details}. Réservez avec 40 % d’acompte et payez par MVola.`
-      : `Discover ${this.item.model}, a ${this.item.genre || 'jewelry'} piece from Beauty & Shine. ${details}. Reserve with a 40% deposit and pay by MVola.`;
+      ? `Découvrez ${this.item.model}, ${this.item.genre || 'un bijou'} Beauty and Shine By Moucris. ${details}. Réservez avec 40 % d’acompte et payez par MVola.`
+      : `Discover ${this.item.model}, a ${this.item.genre || 'jewelry'} piece from Beauty and Shine By Moucris. ${details}. Reserve with a 40% deposit and pay by MVola.`;
   }
 
   add(): void {

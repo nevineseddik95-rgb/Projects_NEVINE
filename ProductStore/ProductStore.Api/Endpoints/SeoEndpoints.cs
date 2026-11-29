@@ -77,12 +77,12 @@ public static class SeoEndpoints
                 || acceptLanguage.StartsWith("fr", StringComparison.OrdinalIgnoreCase);
             var origin = CanonicalOrigin(configuration);
             var url = $"{origin}/product/{product.Id}";
-            var title = $"{product.Model} | Beauty & Shine";
+            var title = $"{product.Model} | Beauty and Shine By Moucris";
             var description = french
-                ? $"Découvrez {product.Model}, {product.genre?.Name ?? "un bijou"} Beauty & Shine. " +
+                ? $"Découvrez {product.Model}, {product.genre?.Name ?? "un bijou"} Beauty and Shine By Moucris. " +
                   $"{product.Color?.Name ?? ""}{(string.IsNullOrEmpty(product.Size?.Name) ? "" : $", taille {product.Size.Name}")}. " +
                   $"Prix : {product.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} KMF."
-                : $"Discover {product.Model}, a {product.genre?.Name ?? "jewelry"} piece from Beauty & Shine. " +
+                : $"Discover {product.Model}, a {product.genre?.Name ?? "jewelry"} piece from Beauty and Shine By Moucris. " +
                   $"{product.Color?.Name ?? ""}{(string.IsNullOrEmpty(product.Size?.Name) ? "" : $", size {product.Size.Name}")}. " +
                   $"Price: {product.Price.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)} KMF.";
             var image = AbsoluteUrl(origin, product.ImageUrl);
@@ -97,7 +97,7 @@ public static class SeoEndpoints
                 ["brand"] = new Dictionary<string, string>
                 {
                     ["@type"] = "Brand",
-                    ["name"] = "Beauty & Shine"
+                    ["name"] = "Beauty and Shine By Moucris"
                 },
                 ["offers"] = new Dictionary<string, string>
                 {

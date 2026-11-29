@@ -33,7 +33,7 @@ public sealed class ResendEmailSenderTests
     }
 
     [Fact]
-    public async Task Send_posts_the_expected_message_and_authorization()
+    public async Task Send_uses_the_current_brand_name_when_sender_config_has_an_old_display_name()
     {
         RecordingHandler? handler = null;
         using var httpClient = new HttpClient(handler = new RecordingHandler(HttpStatusCode.OK, "{\"id\":\"email-1\"}"))
@@ -60,7 +60,7 @@ public sealed class ResendEmailSenderTests
 
         using var payload = JsonDocument.Parse(handler.Body!);
         var root = payload.RootElement;
-        Assert.Equal("Beauty & Shine <orders@example.com>", root.GetProperty("from").GetString());
+        Assert.Equal("Beauty and Shine By Moucris <orders@example.com>", root.GetProperty("from").GetString());
         Assert.Equal("customer@example.com", Assert.Single(root.GetProperty("to").EnumerateArray()).GetString());
         Assert.Equal("Order received", root.GetProperty("subject").GetString());
         Assert.Equal("<p>Your <strong>order</strong> is ready.</p>", root.GetProperty("html").GetString());

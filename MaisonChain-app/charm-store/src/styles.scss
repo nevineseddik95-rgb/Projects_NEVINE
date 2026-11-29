@@ -101,7 +101,7 @@ td.ref { font-size: .85rem; }
 .admin { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
 .sidebar { background: var(--ink); color: #fff; padding: 1.5rem 1rem; display: flex; flex-direction: column; gap: 1.5rem; min-width: 0; }
 .sidebar-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.sidebar .brand, .shop-head .brand { font: 700 1.3rem var(--head); color: #fff; text-decoration: none; }
+.sidebar .brand, .shop-head .brand { font: 700 1.3rem/1.15 var(--head); color: #fff; text-decoration: none; min-width: 0; overflow-wrap: anywhere; }
 .sidebar-close, .menu-toggle { display: none; place-items: center; width: 2.6rem; height: 2.6rem; padding: 0; border-radius: 8px; cursor: pointer; }
 .sidebar-close { flex: none; background: transparent; color: #fff; border: 1px solid #5c4562; }
 .sidebar-close:hover { background: var(--ink-2); }
@@ -217,13 +217,13 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .login { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; }
 .login-art { background: var(--ink); color: #fff; padding: 3rem; display: flex; flex-direction: column; justify-content: end; gap: .75rem; }
-.login-mark { font: 700 3rem/1 var(--head); margin: 0; color: #e8c98f; }
+.login-mark { font: 700 3rem/1 var(--head); margin: 0; color: #e8c98f; overflow-wrap: anywhere; }
 .login-line { margin: 0; color: #dccbe0; max-width: 26ch; }
 .login-card { align-self: center; justify-self: center; width: min(380px, 90%); }
 .login-card .language-switch { margin-bottom: 1rem; }
 .login-card h1 { margin-bottom: 1.5rem; }
 
-.shop-head { background: var(--ink); display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 2rem; position: sticky; top: 0; z-index: 20; }
+.shop-head { background: var(--ink); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem 2rem; position: sticky; top: 0; z-index: 20; }
 .shop-nav { display: flex; align-items: center; gap: .4rem; }
 .nav-link { background: none; border: 0; font: 500 .95rem var(--body); color: #dccbe0; text-decoration: none; padding: .5rem .7rem; border-radius: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; min-height: 2.4rem; }
 .nav-link:hover, .nav-link.on { background: var(--ink-2); color: #fff; }

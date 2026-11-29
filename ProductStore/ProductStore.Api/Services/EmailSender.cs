@@ -75,7 +75,7 @@ public class SmtpEmailSender : IEmailSender
         try
         {
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(_config["Email:FromName"] ?? "Beauty & Shine", from));
+            message.From.Add(new MailboxAddress("Beauty and Shine By Moucris", from));
             message.To.Add(new MailboxAddress(toName, recipient));
             message.Subject = subject;
             var textBody = WebUtility.HtmlDecode(Regex.Replace(htmlBody, "<[^>]+>", " "));

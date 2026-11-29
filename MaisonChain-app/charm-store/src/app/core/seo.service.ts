@@ -67,28 +67,28 @@ export class SeoService {
     const privatePage = this.path.startsWith('/admin') || ['/cart', '/checkout', '/favorites'].includes(this.path);
     const canonical = new URL(this.path, environment.siteUrl).toString();
     const defaultImage = new URL('/placeholder.svg', environment.siteUrl).toString();
-    let title = french ? 'Beauty & Shine | Bijoux et accessoires aux Comores' : 'Beauty & Shine | Jewelry & Accessories in Comoros';
+    let title = french ? 'Beauty and Shine By Moucris | Bijoux et accessoires aux Comores' : 'Beauty and Shine By Moucris | Jewelry & Accessories in Comoros';
     let description = french
-      ? 'Découvrez bracelets, colliers, porte-clés et accessoires Beauty & Shine aux Comores. Réservez avec 40 % d’acompte et payez par MVola.'
-      : 'Shop bracelets, necklaces, keychains and accessories at Beauty & Shine in Comoros. Reserve your piece with a 40% deposit and pay by MVola.';
+      ? 'Découvrez bracelets, colliers, porte-clés et accessoires Beauty and Shine By Moucris aux Comores. Réservez avec 40 % d’acompte et payez par MVola.'
+      : 'Shop bracelets, necklaces, keychains and accessories at Beauty and Shine By Moucris in Comoros. Reserve your piece with a 40% deposit and pay by MVola.';
     let image = defaultImage;
     let type = 'website';
     let robots = privatePage || this.notFound ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
 
     if (privatePage) {
-      title = french ? 'Beauty & Shine | Administration' : 'Beauty & Shine | Admin';
-      description = french ? 'Espace d’administration Beauty & Shine.' : 'Beauty & Shine administration area.';
+      title = french ? 'Beauty and Shine By Moucris | Administration' : 'Beauty and Shine By Moucris | Admin';
+      description = french ? 'Espace d’administration Beauty and Shine By Moucris.' : 'Beauty and Shine By Moucris administration area.';
     } else if (this.path.startsWith('/product/')) {
       type = 'product';
       if (this.product) {
-        title = `${this.product.model} | Beauty & Shine`;
+        title = `${this.product.model} | Beauty and Shine By Moucris`;
         description = french
-          ? `Découvrez ${this.product.model}, ${this.product.genre || 'un bijou'} Beauty & Shine. ${this.product.color}${this.product.size ? `, taille ${this.product.size}` : ''}. Prix : ${this.product.price} KMF.`
-          : `Discover ${this.product.model}, a ${this.product.genre || 'jewelry'} piece from Beauty & Shine. ${this.product.color}${this.product.size ? `, size ${this.product.size}` : ''}. Price: ${this.product.price} KMF.`;
+          ? `Découvrez ${this.product.model}, ${this.product.genre || 'un bijou'} Beauty and Shine By Moucris. ${this.product.color}${this.product.size ? `, taille ${this.product.size}` : ''}. Prix : ${this.product.price} KMF.`
+          : `Discover ${this.product.model}, a ${this.product.genre || 'jewelry'} piece from Beauty and Shine By Moucris. ${this.product.color}${this.product.size ? `, size ${this.product.size}` : ''}. Price: ${this.product.price} KMF.`;
         image = this.absoluteImage(this.product.imageUrl);
       } else {
-        title = french ? 'Produit | Beauty & Shine' : 'Product | Beauty & Shine';
-        description = french ? 'Découvrez ce bijou Beauty & Shine.' : 'Discover this Beauty & Shine jewelry piece.';
+        title = french ? 'Produit | Beauty and Shine By Moucris' : 'Product | Beauty and Shine By Moucris';
+        description = french ? 'Découvrez ce bijou Beauty and Shine By Moucris.' : 'Discover this Beauty and Shine By Moucris jewelry piece.';
       }
     } else if (this.path !== '/') {
       robots = 'noindex, nofollow';
@@ -97,7 +97,7 @@ export class SeoService {
     this.setTitle(title);
     this.setMeta('name', 'description', description);
     this.setMeta('name', 'robots', robots);
-    this.setMeta('property', 'og:site_name', 'Beauty & Shine');
+    this.setMeta('property', 'og:site_name', 'Beauty and Shine By Moucris');
     this.setMeta('property', 'og:type', type);
     this.setMeta('property', 'og:title', title);
     this.setMeta('property', 'og:description', description);
@@ -151,7 +151,7 @@ export class SeoService {
       description: this.document.querySelector<HTMLMetaElement>('meta[name="description"]')?.content ?? '',
       image: this.absoluteImage(this.product.imageUrl),
       sku: this.product.id,
-      brand: { '@type': 'Brand', name: 'Beauty & Shine' },
+      brand: { '@type': 'Brand', name: 'Beauty and Shine By Moucris' },
       offers: {
         '@type': 'Offer',
         priceCurrency: 'KMF',
