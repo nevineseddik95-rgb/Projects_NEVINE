@@ -54,8 +54,15 @@ builder.Services.AddAuthorizationBuilder()
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<AdminChangeNotifier>();
-var resendConfigured = ResendEmailSender.IsConfigured(builder.Configuration);
-if (resendConfigured)
+var brevoConfigured = BrevoEmailSender.IsConfigured(builder.Configuration);
+var resendConfigured = !brevoConfigured && ResendEmailSender.IsConfigured(builder.Configuration);
+if (brevoConfigured)
+    builder.Services.AddHttpClient<IEmailSender, BrevoEmailSender>(client =>
+    {
+        client.BaseAddress = new Uri("https://api.brevo.com/v3/");
+        client.Timeout = TimeSpan.FromSeconds(20);
+    });
+else if (resendConfigured)
     builder.Services.AddHttpClient<IEmailSender, ResendEmailSender>(client =>
     {
         client.BaseAddress = new Uri("https://api.resend.com/");
@@ -101,10 +108,10 @@ builder.AddProductStoreDb();
 
 var app = builder.Build();
 
-var emailProvider = resendConfigured ? "Resend" : "SMTP";
-var emailEnabled = resendConfigured
+var emailProvider = brevoConfigured ? "Brevo" : resendConfigured ? "Resend" : "SMTP";
+var emailEnabled = brevoConfigured || (resendConfigured
     ? ResendEmailSender.CanSendToCustomers(builder.Configuration)
-    : SmtpEmailSender.IsConfigured(builder.Configuration);
+    : SmtpEmailSender.IsConfigured(builder.Configuration));
 app.Logger.LogInformation(
     "Email notifications are {State} using {Provider}.",
     emailEnabled ? "configured" : "not ready",
