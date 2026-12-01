@@ -19,10 +19,17 @@ public class ProductStoreContext(DbContextOptions<ProductStoreContext> options)
     public DbSet<CommandItem> CommandItems => Set<CommandItem>();
     public DbSet<StoredImage> StoredImages => Set<StoredImage>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+    public DbSet<PaymentSetting> PaymentSettings => Set<PaymentSetting>();
 
 protected override void OnModelCreating(ModelBuilder b)
 {
     base.OnModelCreating(b);
+    b.Entity<PaymentSetting>(e =>
+    {
+        e.HasKey(s => s.Id);
+        e.Property(s => s.MVolaNumber).HasMaxLength(32);
+        e.Property(s => s.Instructions).HasMaxLength(600);
+    });
     b.Entity<AdminUser>(e =>
     {
         e.Property(u => u.Username).HasMaxLength(100);

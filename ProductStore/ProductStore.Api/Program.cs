@@ -184,6 +184,7 @@ app.MapCustomersEndpoints();
 app.MapCommandsEndpoints();
 app.MapCheckoutEndpoints();
 app.MapSeoEndpoints();
+app.MapPaymentSettingsEndpoints();
 
 app.MapPost("/upload", async (
     IFormFile file,

@@ -16,6 +16,7 @@ export const routes: Routes = [
     loadComponent: () => import('./admin/admin-layout.component').then(m => m.AdminLayoutComponent),
     children: [
       { path: 'admins', canActivate: [ownerGuard], loadComponent: crud, data: { config: ADMINS } },
+      { path: 'payment-settings', canActivate: [ownerGuard], loadComponent: () => import('./admin/payment-settings.component').then(m => m.PaymentSettingsComponent) },
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       { path: 'dashboard', loadComponent: () => import('./admin/dashboard/dashboard.component').then(m => m.DashboardComponent) },
       { path: 'products',  loadComponent: crud, data: { config: PRODUCTS } },

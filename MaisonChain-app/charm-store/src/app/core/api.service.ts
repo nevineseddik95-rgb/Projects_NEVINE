@@ -15,6 +15,12 @@ export class ApiService {
   update(endpoint: string, id: string, body: any): Observable<any> { return this.http.put(`${this.base}/${endpoint}/${id}`, body); }
   remove(endpoint: string, id: string): Observable<any> { return this.http.delete(`${this.base}/${endpoint}/${id}`); }
 
+  /** Owner-only MVola payment details shown at checkout and inside the order e-mails. */
+  paymentSettings<T = any>(): Observable<T> { return this.http.get<T>(`${this.base}/payment-settings`); }
+  savePaymentSettings(body: { mvolaNumber: string; instructions: string }): Observable<any> {
+    return this.http.put(`${this.base}/payment-settings`, body);
+  }
+
   /** Sends an image to POST /api/upload and returns { url }. */
   upload(file: File): Observable<{ url: string }> {
     const form = new FormData();

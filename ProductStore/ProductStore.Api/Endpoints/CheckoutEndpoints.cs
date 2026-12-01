@@ -154,7 +154,8 @@ public static class CheckoutEndpoints
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var instructions = config[$"Payment:Instructions:{req.PaymentMethod}"] ?? "";
+            var payment = await PaymentSettings.ResolveMVolaAsync(db, config, cancellationToken);
+            var instructions = payment.Instructions;
             var notificationResult = notifications.QueueOrderCreated(order, customer, instructions);
 
             await realtime.NotifyAsync(["commands", "customers", "commissions"], cancellationToken);
@@ -168,6 +169,7 @@ public static class CheckoutEndpoints
                 balance = total - deposit,
                 method = req.PaymentMethod,
                 instructions,
+                mvolaNumber = payment.MVolaNumber,
                 emailQueued = notificationResult.EmailQueued,
                 smsQueued = notificationResult.SmsQueued,
                 smsRequested = customer.SmsUpdates,

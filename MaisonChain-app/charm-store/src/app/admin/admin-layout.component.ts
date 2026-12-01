@@ -144,7 +144,8 @@ export class AdminLayoutComponent {
     { path: '/admin/genres', label: 'admin.genres', owner: false },
     { path: '/admin/colors', label: 'admin.colors', owner: false },
     { path: '/admin/sizes', label: 'admin.sizes', owner: false },
-    { path: '/admin/admins', label: 'admin.admins', owner: true }
+    { path: '/admin/admins', label: 'admin.admins', owner: true },
+    { path: '/admin/payment-settings', label: 'admin.paymentSettings', owner: true }
   ];
 
   t(key: string, params: TranslationParams = {}): string { return this.language.t(key, params); }

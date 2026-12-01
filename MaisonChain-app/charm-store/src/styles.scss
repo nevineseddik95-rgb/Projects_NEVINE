@@ -362,6 +362,7 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .checkout form { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 1.25rem; min-width: 0; }
 .hint { color: var(--muted); font-size: .85rem; margin: 0; }
 .notice { background: #ecdff0; border-left: 4px solid var(--amethyst); padding: .8rem 1rem; border-radius: 5px; }
+.payment-actions { display: flex; justify-content: flex-end; gap: .6rem; }
 
 .animate-in { animation: card-in .45s ease backwards; }
 @keyframes card-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }

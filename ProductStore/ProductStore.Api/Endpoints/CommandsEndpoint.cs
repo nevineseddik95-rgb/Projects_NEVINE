@@ -156,7 +156,7 @@ public static class CommandsEndpoints
             var customer = await db.Customers.FindAsync([command.CustomerId], cancellationToken);
             if (customer is not null)
             {
-                var instructions = config[$"Payment:Instructions:{command.PaymentMethod}"] ?? "";
+                var instructions = (await PaymentSettings.ResolveMVolaAsync(db, config, cancellationToken)).Instructions;
                 notifications.QueueOrderCreated(command, customer, instructions);
             }
             await realtime.NotifyAsync(["commands", "commissions"], cancellationToken);
