@@ -55,11 +55,18 @@ builder.Services.AddAuthorizationBuilder()
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<AdminChangeNotifier>();
 var brevoConfigured = BrevoEmailSender.IsConfigured(builder.Configuration);
-var resendConfigured = !brevoConfigured && ResendEmailSender.IsConfigured(builder.Configuration);
+var mailjetConfigured = !brevoConfigured && MailjetEmailSender.IsConfigured(builder.Configuration);
+var resendConfigured = !brevoConfigured && !mailjetConfigured && ResendEmailSender.IsConfigured(builder.Configuration);
 if (brevoConfigured)
     builder.Services.AddHttpClient<IEmailSender, BrevoEmailSender>(client =>
     {
         client.BaseAddress = new Uri("https://api.brevo.com/v3/");
+        client.Timeout = TimeSpan.FromSeconds(20);
+    });
+else if (mailjetConfigured)
+    builder.Services.AddHttpClient<IEmailSender, MailjetEmailSender>(client =>
+    {
+        client.BaseAddress = new Uri("https://api.mailjet.com/v3.1/");
         client.Timeout = TimeSpan.FromSeconds(20);
     });
 else if (resendConfigured)
@@ -108,8 +115,8 @@ builder.AddProductStoreDb();
 
 var app = builder.Build();
 
-var emailProvider = brevoConfigured ? "Brevo" : resendConfigured ? "Resend" : "SMTP";
-var emailEnabled = brevoConfigured || (resendConfigured
+var emailProvider = brevoConfigured ? "Brevo" : mailjetConfigured ? "Mailjet" : resendConfigured ? "Resend" : "SMTP";
+var emailEnabled = brevoConfigured || mailjetConfigured || (resendConfigured
     ? ResendEmailSender.CanSendToCustomers(builder.Configuration)
     : SmtpEmailSender.IsConfigured(builder.Configuration));
 app.Logger.LogInformation(
@@ -119,6 +126,9 @@ app.Logger.LogInformation(
 if (resendConfigured && !emailEnabled)
     app.Logger.LogWarning(
         "Resend is using its restricted resend.dev test sender. Verify a domain in Resend and set Resend__From to an address on that domain to email customers.");
+if (!brevoConfigured && !mailjetConfigured && !resendConfigured)
+    app.Logger.LogWarning(
+        "Railway blocks SMTP ports, so the SMTP sender cannot deliver. Set Mailjet__ApiKey, Mailjet__SecretKey and Mailjet__From, or Brevo__ApiKey and Brevo__From.");
 
 // ---------- database: tables, starting lists, owner account ----------
 
