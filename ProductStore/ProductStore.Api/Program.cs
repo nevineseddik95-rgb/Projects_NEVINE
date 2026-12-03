@@ -54,10 +54,17 @@ builder.Services.AddAuthorizationBuilder()
 
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<AdminChangeNotifier>();
-var brevoConfigured = BrevoEmailSender.IsConfigured(builder.Configuration);
-var mailjetConfigured = !brevoConfigured && MailjetEmailSender.IsConfigured(builder.Configuration);
-var resendConfigured = !brevoConfigured && !mailjetConfigured && ResendEmailSender.IsConfigured(builder.Configuration);
-if (brevoConfigured)
+var gmailConfigured = GmailEmailSender.IsConfigured(builder.Configuration);
+var brevoConfigured = !gmailConfigured && BrevoEmailSender.IsConfigured(builder.Configuration);
+var mailjetConfigured = !gmailConfigured && !brevoConfigured && MailjetEmailSender.IsConfigured(builder.Configuration);
+var resendConfigured = !gmailConfigured && !brevoConfigured && !mailjetConfigured && ResendEmailSender.IsConfigured(builder.Configuration);
+if (gmailConfigured)
+    builder.Services.AddHttpClient<IEmailSender, GmailEmailSender>(client =>
+    {
+        client.BaseAddress = new Uri("https://gmail.googleapis.com/");
+        client.Timeout = TimeSpan.FromSeconds(25);
+    });
+else if (brevoConfigured)
     builder.Services.AddHttpClient<IEmailSender, BrevoEmailSender>(client =>
     {
         client.BaseAddress = new Uri("https://api.brevo.com/v3/");
@@ -115,8 +122,8 @@ builder.AddProductStoreDb();
 
 var app = builder.Build();
 
-var emailProvider = brevoConfigured ? "Brevo" : mailjetConfigured ? "Mailjet" : resendConfigured ? "Resend" : "SMTP";
-var emailEnabled = brevoConfigured || mailjetConfigured || (resendConfigured
+var emailProvider = gmailConfigured ? "Gmail" : brevoConfigured ? "Brevo" : mailjetConfigured ? "Mailjet" : resendConfigured ? "Resend" : "SMTP";
+var emailEnabled = gmailConfigured || brevoConfigured || mailjetConfigured || (resendConfigured
     ? ResendEmailSender.CanSendToCustomers(builder.Configuration)
     : SmtpEmailSender.IsConfigured(builder.Configuration));
 app.Logger.LogInformation(
@@ -126,9 +133,9 @@ app.Logger.LogInformation(
 if (resendConfigured && !emailEnabled)
     app.Logger.LogWarning(
         "Resend is using its restricted resend.dev test sender. Verify a domain in Resend and set Resend__From to an address on that domain to email customers.");
-if (!brevoConfigured && !mailjetConfigured && !resendConfigured)
+if (!gmailConfigured && !brevoConfigured && !mailjetConfigured && !resendConfigured)
     app.Logger.LogWarning(
-        "Railway blocks SMTP ports, so the SMTP sender cannot deliver. Set Mailjet__ApiKey, Mailjet__SecretKey and Mailjet__From, or Brevo__ApiKey and Brevo__From.");
+        "Railway blocks SMTP ports, so the SMTP sender cannot deliver. Set Gmail__ClientId, Gmail__ClientSecret, Gmail__RefreshToken and Gmail__From, or Mailjet__ApiKey, Mailjet__SecretKey and Mailjet__From.");
 
 // ---------- database: tables, starting lists, owner account ----------
 
