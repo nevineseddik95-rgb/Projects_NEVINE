@@ -55,7 +55,10 @@ public sealed class MailjetEmailSender(
                         To = new[] { new { Email = recipient, Name = toName } },
                         Subject = subject,
                         TextPart = textBody.Length > 0 ? textBody : subject,
-                        HTMLPart = htmlBody
+                        HTMLPart = htmlBody,
+                        // A tracking pixel makes Gmail file a one-to-one message in Spam far more often.
+                        TrackOpens = false,
+                        TrackClicks = false
                     }
                 }
             })
