@@ -23,8 +23,8 @@ public sealed class DailyBackupService(
         return address.Length > 0 ? address : DefaultRecipient;
     }
 
-    /// The hour of the daily run in UTC. 13:00 UTC is 15:00 in Egypt and 16:00 in the Comoros.
-    public static int HourUtc(IConfiguration config) => Math.Clamp(config.GetValue("Backup:HourUtc", 13), 0, 23);
+    /// The hour of the daily run in UTC. 09:00 UTC is 11:00 in Egypt and 12:00 in the Comoros.
+    public static int HourUtc(IConfiguration config) => Math.Clamp(config.GetValue("Backup:HourUtc", 9), 0, 23);
 
     /// A second mailbox that receives the same file, used to show the owner a sample without changing the daily recipient.
     public static string CopyRecipient(IConfiguration config) => EmailAddress.Normalize(config["Backup:CopyTo"]);
