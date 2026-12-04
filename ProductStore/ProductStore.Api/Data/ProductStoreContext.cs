@@ -20,10 +20,19 @@ public class ProductStoreContext(DbContextOptions<ProductStoreContext> options)
     public DbSet<StoredImage> StoredImages => Set<StoredImage>();
     public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
     public DbSet<PaymentSetting> PaymentSettings => Set<PaymentSetting>();
+    public DbSet<BackupReport> BackupReports => Set<BackupReport>();
 
 protected override void OnModelCreating(ModelBuilder b)
 {
     base.OnModelCreating(b);
+    b.Entity<BackupReport>(e =>
+    {
+        e.Property(r => r.Status).HasMaxLength(20);
+        e.Property(r => r.Recipient).HasMaxLength(320);
+        e.Property(r => r.FileName).HasMaxLength(260);
+        e.Property(r => r.LastError).HasMaxLength(1500);
+        e.HasIndex(r => r.OnDate).IsUnique();
+    });
     b.Entity<PaymentSetting>(e =>
     {
         e.HasKey(s => s.Id);

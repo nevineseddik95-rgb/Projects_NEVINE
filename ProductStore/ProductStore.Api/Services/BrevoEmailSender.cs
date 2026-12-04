@@ -19,7 +19,7 @@ public sealed class BrevoEmailSender(
     }
 
     public async Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null)
     {
         if (!IsConfigured(config))
         {
@@ -36,22 +36,30 @@ public sealed class BrevoEmailSender(
         var textBody = WebUtility.HtmlDecode(Regex.Replace(htmlBody, "<[^>]+>", " "));
         textBody = Regex.Replace(textBody, "\\s+", " ").Trim();
 
+        // Keys stay in declaration order so the payload without an attachment is byte-for-byte the old one.
+        var payload = new Dictionary<string, object>
+        {
+            ["sender"] = new
+            {
+                name = string.IsNullOrWhiteSpace(config["Brevo:FromName"])
+                    ? "Beauty and Shine By Moucris"
+                    : config["Brevo:FromName"]!.Trim(),
+                email = senderAddress
+            },
+            ["to"] = new[] { new { email = recipient, name = toName } },
+            ["subject"] = subject,
+            ["htmlContent"] = htmlBody,
+            ["textContent"] = textBody.Length > 0 ? textBody : subject
+        };
+        if (attachment is not null)
+            payload["attachment"] = new[]
+            {
+                new { content = Convert.ToBase64String(attachment.Bytes), filename = attachment.FileName }
+            };
+
         using var request = new HttpRequestMessage(HttpMethod.Post, "smtp/email")
         {
-            Content = JsonContent.Create(new
-            {
-                sender = new
-                {
-                    name = string.IsNullOrWhiteSpace(config["Brevo:FromName"])
-                        ? "Beauty and Shine By Moucris"
-                        : config["Brevo:FromName"]!.Trim(),
-                    email = senderAddress
-                },
-                to = new[] { new { email = recipient, name = toName } },
-                subject,
-                htmlContent = htmlBody,
-                textContent = textBody.Length > 0 ? textBody : subject
-            })
+            Content = JsonContent.Create(payload)
         };
         request.Headers.TryAddWithoutValidation("api-key", config["Brevo:ApiKey"]!.Trim());
         request.Headers.Accept.ParseAdd("application/json");

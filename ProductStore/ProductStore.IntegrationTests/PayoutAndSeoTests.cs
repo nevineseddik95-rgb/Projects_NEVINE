@@ -1079,6 +1079,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public HttpClient Client { get; private set; } = null!;
     public EmailNotificationQueue EmailQueue { get; private set; } = null!;
     public SmsNotificationQueue SmsQueue { get; private set; } = null!;
+    public RecordingEmailSender SentEmails { get; private set; } = null!;
     private WebApplication app = null!;
     private SqliteConnection connection = null!;
     private string contentRoot = null!;
@@ -1121,6 +1122,10 @@ public sealed class ApiFixture : IAsyncLifetime
         builder.Services.AddSingleton<EmailNotificationQueue>();
         builder.Services.AddSingleton<SmsNotificationQueue>();
         builder.Services.AddSingleton<OrderNotifications>();
+        // The backup service reaches IEmailSender directly; record what it sends instead of going to the network.
+        SentEmails = new RecordingEmailSender();
+        builder.Services.AddSingleton<IEmailSender>(SentEmails);
+        builder.Services.AddScoped<DailyBackupService>();
 
         app = builder.Build();
         EmailQueue = app.Services.GetRequiredService<EmailNotificationQueue>();
@@ -1139,6 +1144,7 @@ public sealed class ApiFixture : IAsyncLifetime
         app.MapCustomersEndpoints();
         app.MapProductsEndpoints();
         app.MapSeoEndpoints();
+        app.MapBackupEndpoints();
         await app.StartAsync();
         Client = app.GetTestClient();
 
@@ -1205,6 +1211,13 @@ public sealed class ApiFixture : IAsyncLifetime
         using var scope = app.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ProductStoreContext>();
         return await db.Commands.AsNoTracking().FirstOrDefaultAsync(command => command.Id == id);
+    }
+
+    public async Task<List<productStore.Api.Models.BackupReport>> BackupReportsAsync()
+    {
+        using var scope = app.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ProductStoreContext>();
+        return await db.BackupReports.AsNoTracking().OrderByDescending(item => item.OnDate).ToListAsync();
     }
 
     public async Task<Guid> AddOrderAsync(Guid adminId, decimal total, string status, decimal paidAmount)
@@ -1315,5 +1328,22 @@ public sealed class ApiFixture : IAsyncLifetime
             var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), "Test");
             return Task.FromResult(AuthenticateResult.Success(ticket));
         }
+    }
+}
+
+/// Captures what an IEmailSender was asked to deliver, so a test can inspect the .docx attachment without a network.
+public sealed class RecordingEmailSender : IEmailSender
+{
+    public sealed record Sent(string ToEmail, string ToName, string Subject, string HtmlBody, EmailAttachment? Attachment);
+
+    private readonly System.Collections.Concurrent.ConcurrentQueue<Sent> items = new();
+
+    public IReadOnlyCollection<Sent> All => items.ToArray();
+
+    public Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null)
+    {
+        items.Enqueue(new Sent(toEmail, toName, subject, htmlBody, attachment));
+        return Task.FromResult(true);
     }
 }

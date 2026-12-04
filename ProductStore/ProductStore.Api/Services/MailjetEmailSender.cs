@@ -20,7 +20,7 @@ public sealed class MailjetEmailSender(
         && address.Length > 0;
 
     public async Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null)
     {
         if (!IsConfigured(config))
         {
@@ -37,31 +37,38 @@ public sealed class MailjetEmailSender(
         var textBody = WebUtility.HtmlDecode(Regex.Replace(htmlBody, "<[^>]+>", " "));
         textBody = Regex.Replace(textBody, "\\s+", " ").Trim();
 
+        // Keys stay in declaration order so the payload without an attachment is byte-for-byte the old one.
+        var message = new Dictionary<string, object>
+        {
+            ["From"] = new
+            {
+                Email = senderAddress,
+                Name = string.IsNullOrWhiteSpace(config["Mailjet:FromName"])
+                    ? "Beauty and Shine By Moucris"
+                    : config["Mailjet:FromName"]!.Trim()
+            },
+            ["To"] = new[] { new { Email = recipient, Name = toName } },
+            ["Subject"] = subject,
+            ["TextPart"] = textBody.Length > 0 ? textBody : subject,
+            ["HTMLPart"] = htmlBody,
+            // A tracking pixel makes Gmail file a one-to-one message in Spam far more often.
+            ["TrackOpens"] = false,
+            ["TrackClicks"] = false
+        };
+        if (attachment is not null)
+            message["Attachments"] = new[]
+            {
+                new
+                {
+                    Filename = attachment.FileName,
+                    ContentType = attachment.ContentType,
+                    Base64Content = Convert.ToBase64String(attachment.Bytes)
+                }
+            };
+
         using var request = new HttpRequestMessage(HttpMethod.Post, "send")
         {
-            Content = JsonContent.Create(new
-            {
-                Messages = new[]
-                {
-                    new
-                    {
-                        From = new
-                        {
-                            Email = senderAddress,
-                            Name = string.IsNullOrWhiteSpace(config["Mailjet:FromName"])
-                                ? "Beauty and Shine By Moucris"
-                                : config["Mailjet:FromName"]!.Trim()
-                        },
-                        To = new[] { new { Email = recipient, Name = toName } },
-                        Subject = subject,
-                        TextPart = textBody.Length > 0 ? textBody : subject,
-                        HTMLPart = htmlBody,
-                        // A tracking pixel makes Gmail file a one-to-one message in Spam far more often.
-                        TrackOpens = false,
-                        TrackClicks = false
-                    }
-                }
-            })
+            Content = JsonContent.Create(new { Messages = new[] { message } })
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes(

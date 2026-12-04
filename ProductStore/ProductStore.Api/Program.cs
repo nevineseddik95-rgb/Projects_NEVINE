@@ -90,6 +90,11 @@ builder.Services.AddSingleton<SmsNotificationQueue>();
 builder.Services.AddHostedService<SmsNotificationWorker>();
 builder.Services.AddSingleton<OrderNotifications>();
 
+// Daily Word backup of every table, e-mailed to the owner; opt out with Backup__Enabled=false.
+builder.Services.AddScoped<DailyBackupService>();
+if (builder.Configuration.GetValue("Backup:Enabled", true))
+    builder.Services.AddHostedService<DailyBackupWorker>();
+
 var smsProvider = builder.Configuration["Sms:Provider"]?.Trim();
 if (string.Equals(smsProvider, "TextBelt", StringComparison.OrdinalIgnoreCase))
     builder.Services.AddHttpClient<ISmsSender, TextBeltSmsSender>(c => c.Timeout = TimeSpan.FromSeconds(10));
@@ -209,6 +214,7 @@ app.MapCommandsEndpoints();
 app.MapCheckoutEndpoints();
 app.MapSeoEndpoints();
 app.MapPaymentSettingsEndpoints();
+app.MapBackupEndpoints();
 
 app.MapPost("/upload", async (
     IFormFile file,

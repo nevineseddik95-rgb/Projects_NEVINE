@@ -24,7 +24,7 @@ public sealed class GmailEmailSender(
         && address.Length > 0;
 
     public async Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null)
     {
         if (!IsConfigured(config))
         {
@@ -45,7 +45,7 @@ public sealed class GmailEmailSender(
             {
                 Content = JsonContent.Create(new
                 {
-                    raw = await RawAsync(senderAddress, toName, recipient, subject, htmlBody, cancellationToken)
+                    raw = await RawAsync(senderAddress, toName, recipient, subject, htmlBody, attachment, cancellationToken)
                 })
             };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -102,7 +102,7 @@ public sealed class GmailEmailSender(
     }
 
     private async Task<string> RawAsync(string senderAddress, string toName, string recipient, string subject,
-        string htmlBody, CancellationToken cancellationToken)
+        string htmlBody, EmailAttachment? attachment, CancellationToken cancellationToken)
     {
         var textBody = System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(htmlBody, "<[^>]+>", " "));
         textBody = System.Text.RegularExpressions.Regex.Replace(textBody, "\\s+", " ").Trim();
@@ -113,7 +113,9 @@ public sealed class GmailEmailSender(
             senderAddress));
         email.To.Add(new MailboxAddress(toName, recipient));
         email.Subject = subject;
-        email.Body = new BodyBuilder { TextBody = textBody.Length > 0 ? textBody : subject, HtmlBody = htmlBody }.ToMessageBody();
+        var body = new BodyBuilder { TextBody = textBody.Length > 0 ? textBody : subject, HtmlBody = htmlBody };
+        SmtpEmailSender.AddAttachment(body, attachment);
+        email.Body = body.ToMessageBody();
 
         using var stream = new MemoryStream();
         await email.WriteToAsync(stream, cancellationToken);

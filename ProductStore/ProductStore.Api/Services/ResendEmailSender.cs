@@ -31,7 +31,7 @@ public sealed class ResendEmailSender(
     }
 
     public async Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null)
     {
         if (!IsConfigured(config))
         {
@@ -53,16 +53,25 @@ public sealed class ResendEmailSender(
 
         var textBody = WebUtility.HtmlDecode(Regex.Replace(htmlBody, "<[^>]+>", " "));
         textBody = Regex.Replace(textBody, "\\s+", " ").Trim();
+
+        // Keys stay in declaration order so the payload without an attachment is byte-for-byte the old one.
+        var payload = new Dictionary<string, object>
+        {
+            ["from"] = sender,
+            ["to"] = new[] { recipient },
+            ["subject"] = subject,
+            ["html"] = htmlBody,
+            ["text"] = textBody.Length > 0 ? textBody : subject
+        };
+        if (attachment is not null)
+            payload["attachments"] = new[]
+            {
+                new { filename = attachment.FileName, content = new[] { Convert.ToBase64String(attachment.Bytes) } }
+            };
+
         using var request = new HttpRequestMessage(HttpMethod.Post, "emails")
         {
-            Content = JsonContent.Create(new
-            {
-                from = sender,
-                to = new[] { recipient },
-                subject,
-                html = htmlBody,
-                text = textBody.Length > 0 ? textBody : subject
-            })
+            Content = JsonContent.Create(payload)
         };
         request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
             "Bearer", config["Resend:ApiKey"]!.Trim());

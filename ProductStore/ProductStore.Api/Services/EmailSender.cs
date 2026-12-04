@@ -7,10 +7,13 @@ using MimeKit;
 
 namespace ProductStore.Api.Services;
 
+public sealed record EmailAttachment(string FileName, string ContentType, byte[] Bytes);
+
 public interface IEmailSender
 {
+    // The attachment stays optional and comes after the cancellation token so every existing call site compiles unchanged.
     Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null);
 }
 
 public class SmtpEmailSender : IEmailSender
@@ -36,7 +39,7 @@ public class SmtpEmailSender : IEmailSender
     }
 
     public async Task<bool> SendAsync(string toEmail, string toName, string subject, string htmlBody,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, EmailAttachment? attachment = null)
     {
         var host = _config["Email:Host"]?.Trim();
         var user = _config["Email:Username"]?.Trim();
@@ -80,11 +83,13 @@ public class SmtpEmailSender : IEmailSender
             message.Subject = subject;
             var textBody = WebUtility.HtmlDecode(Regex.Replace(htmlBody, "<[^>]+>", " "));
             textBody = Regex.Replace(textBody, "\\s+", " ").Trim();
-            message.Body = new BodyBuilder
+            var body = new BodyBuilder
             {
                 HtmlBody = htmlBody,
                 TextBody = textBody.Length > 0 ? textBody : subject
-            }.ToMessageBody();
+            };
+            AddAttachment(body, attachment);
+            message.Body = body.ToMessageBody();
 
             using var client = new SmtpClient { Timeout = 15000 };
             await client.ConnectAsync(host!, _config.GetValue<int>("Email:Port", 587),
@@ -124,4 +129,11 @@ public class SmtpEmailSender : IEmailSender
 
     private static bool IsGmailHost(string host) =>
         host.Equals("smtp.gmail.com", StringComparison.OrdinalIgnoreCase);
+
+    // MimeKit writes the multipart boundaries, so SMTP and Gmail only need the bytes and the declared type.
+    internal static void AddAttachment(BodyBuilder body, EmailAttachment? attachment)
+    {
+        if (attachment is null) return;
+        body.Attachments.Add(attachment.FileName, attachment.Bytes, ContentType.Parse(attachment.ContentType));
+    }
 }
