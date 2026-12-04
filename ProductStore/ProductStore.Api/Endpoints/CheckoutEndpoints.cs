@@ -247,7 +247,8 @@ public static class CheckoutEndpoints
     private static void NotifyAdmin(EmailNotificationQueue queue, IConfiguration config, string subject, string htmlBody)
     {
         var admin = config["Notifications:AdminEmail"];
-        if (EmailAddress.TryNormalize(admin, out var adminEmail) && adminEmail.Length > 0)
+        if (!EmailAddress.TryNormalize(admin, out var adminEmail) || adminEmail.Length == 0) adminEmail = OrderNotifications.DefaultAdminEmail;
+        if (adminEmail.Length > 0)
             queue.TryEnqueue(new EmailNotification(
                 adminEmail,
                 "Beauty and Shine By Moucris",

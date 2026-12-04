@@ -11,7 +11,7 @@ public sealed class OrderNotifications(
     SmsNotificationQueue smsQueue,
     IConfiguration config)
 {
-    private const string DefaultAdminEmail = "mouayadmohamed8@gmail.com";
+    internal const string DefaultAdminEmail = "mouayadmohamed8@gmail.com";
 
     public NotificationResult QueueOrderCreated(
         Command order,
