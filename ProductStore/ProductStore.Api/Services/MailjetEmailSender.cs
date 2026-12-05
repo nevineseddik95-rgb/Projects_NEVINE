@@ -52,8 +52,9 @@ public sealed class MailjetEmailSender(
             ["TextPart"] = textBody.Length > 0 ? textBody : subject,
             ["HTMLPart"] = htmlBody,
             // A tracking pixel makes Gmail file a one-to-one message in Spam far more often.
-            ["TrackOpens"] = false,
-            ["TrackClicks"] = false
+            // Mailjet v3.1 wants the literal word: a JSON boolean is rejected with mj-0004.
+            ["TrackOpens"] = "disabled",
+            ["TrackClicks"] = "disabled"
         };
         if (attachment is not null)
             message["Attachments"] = new[]
