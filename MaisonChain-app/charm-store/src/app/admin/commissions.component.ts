@@ -8,6 +8,7 @@ import { LanguageService } from '../core/language.service';
 import { RealtimeService } from '../core/realtime.service';
 import { TranslatePipe } from '../core/translate.pipe';
 import { TranslationParams, translate } from '../core/translations';
+import { whatsapp } from '../core/sms';
 
 interface CommissionRow {
   orderId: string;
@@ -120,6 +121,10 @@ interface CommissionRow {
                       <a class="btn btn-ghost" [href]="smsHref(r)">
                         {{ 'commissions.textAdmin' | translate }}
                       </a>
+                      @if (whatsapp(smsHref(r)); as waHref) {
+                        <a class="btn btn-ghost" [href]="waHref" target="_blank" rel="noopener noreferrer"
+                           [title]="'commissions.whatsappHint' | translate">💬</a>
+                      }
                     }
                     <button class="btn btn-ghost" type="button" [disabled]="!r.eligible" (click)="openPayment(r)">
                       {{ t(r.paidAmount > 0 ? 'commissions.updatePayment' : 'commissions.recordPayment') }}
@@ -310,6 +315,8 @@ export class CommissionsComponent implements OnInit, OnDestroy {
       }
     });
   }
+
+  readonly whatsapp = whatsapp;
 
   smsHref(row: CommissionRow): string | null {
     const phone = String(row.adminPhone ?? '').replace(/[^\d+]/g, '');

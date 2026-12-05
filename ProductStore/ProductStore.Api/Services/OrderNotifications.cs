@@ -24,7 +24,8 @@ public sealed class OrderNotifications(
             customer,
             "Commande reçue",
             "Nous avons bien reçu votre commande. Versez l’acompte pour lancer le traitement.",
-            string.IsNullOrWhiteSpace(paymentInstructions) ? null : $"<h3>Comment payer</h3><p>{WebUtility.HtmlEncode(paymentInstructions)}</p>");
+            paymentInstructions,
+            firstMessage: true);
     }
 
     public NotificationResult QueuePaymentSubmitted(Command order, Customer customer) =>
@@ -138,7 +139,8 @@ public sealed class OrderNotifications(
         Customer customer,
         string headline,
         string introduction,
-        string? extraHtml = null)
+        string? paymentInstructions = null,
+        bool firstMessage = false)
     {
         var emailQueued = EmailAddress.TryNormalize(customer.Email, out var email)
             && email.Length > 0
@@ -146,7 +148,7 @@ public sealed class OrderNotifications(
                 email,
                 customer.FullName,
                 $"{headline} - {order.ReferenceNumber}",
-                BuildEmail(order, customer, headline, introduction, extraHtml)));
+                BuildEmail(order, customer, introduction, paymentInstructions, firstMessage)));
 
         var normalizedPhone = PhoneNumber.Normalize(customer.Phone);
         var smsQueued = customer.SmsUpdates
@@ -159,48 +161,53 @@ public sealed class OrderNotifications(
         return new NotificationResult(emailQueued, smsQueued);
     }
 
+    /// Customer mailings read like a short handwritten note: tables, links and brand footers are what the filters score as a campaign.
     private static string BuildEmail(
         Command order,
         Customer customer,
-        string headline,
         string introduction,
-        string? extraHtml)
+        string? paymentInstructions,
+        bool firstMessage)
     {
-        string E(string? value) => WebUtility.HtmlEncode(value ?? "");
-        var tracking = string.IsNullOrWhiteSpace(order.TrackingNumber)
-            ? ""
-            : $"<tr><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec\">Numéro de suivi</td><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right\"><strong>{E(order.TrackingNumber)}</strong></td></tr>";
-        var note = string.IsNullOrWhiteSpace(order.StatusNote)
-            ? ""
-            : $"<p><strong>Dernière mise à jour :</strong> {E(LocalizeStatusNote(order.StatusNote))}</p>";
-        var paymentReference = string.IsNullOrWhiteSpace(order.PaymentReference)
-            ? ""
-            : $"<tr><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec\">Identifiant de transaction</td><td style=\"padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right\">{E(order.PaymentReference)}</td></tr>";
+        var lines = new List<string>
+        {
+            $"Bonjour {FirstName(customer.FullName)},",
+            "",
+            introduction,
+            $"Référence : {order.ReferenceNumber}",
+            $"Date : {order.Date:dd/MM/yyyy}",
+            $"Articles : {order.Model}",
+            $"Total : {Money(order.Total)}",
+            $"Acompte : {Money(order.DepositAmount)}",
+            $"Solde : {Money(Balance(order))}",
+            $"Statut : {StatusLabel(order.Status)}",
+            $"Paiement : {PaymentLabel(order.PaymentStatus)}"
+        };
+        if (!string.IsNullOrWhiteSpace(order.PaymentMethod)) lines.Add($"Moyen de paiement : {order.PaymentMethod}");
+        if (!string.IsNullOrWhiteSpace(order.PaymentReference)) lines.Add($"Identifiant de transaction : {order.PaymentReference}");
+        if (!string.IsNullOrWhiteSpace(order.TrackingNumber)) lines.Add($"Numéro de suivi : {order.TrackingNumber}");
+        if (!string.IsNullOrWhiteSpace(order.DeliveryAddress)) lines.Add($"Adresse de livraison : {order.DeliveryAddress}");
+        if (!string.IsNullOrWhiteSpace(order.StatusNote)) lines.Add($"Dernière mise à jour : {LocalizeStatusNote(order.StatusNote)}");
 
-        return $"""
-        <div lang="fr" style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#2a1f2d;line-height:1.5">
-          <h2 style="color:#7d4e7e;margin-bottom:4px">{E(headline)}</h2>
-          <p>Bonjour {E(customer.FullName)},</p>
-          <p>{E(introduction)}</p>
-          <p>La référence de votre commande est <strong>{E(order.ReferenceNumber)}</strong>.</p>
-          <table style="width:100%;border-collapse:collapse">
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Statut de la commande</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right"><strong>{E(StatusLabel(order.Status))}</strong></td></tr>
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Statut du paiement</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right"><strong>{E(PaymentLabel(order.PaymentStatus))}</strong></td></tr>
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Articles</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right">{E(order.Model)}</td></tr>
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Total</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right">{Money(order.Total)}</td></tr>
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Acompte</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right">{Money(order.DepositAmount)}</td></tr>
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Solde</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right">{Money(Balance(order))}</td></tr>
-            <tr><td style="padding:6px 0;border-bottom:1px solid #ebe0ec">Moyen de paiement</td><td style="padding:6px 0;border-bottom:1px solid #ebe0ec;text-align:right">{E(order.PaymentMethod)}</td></tr>
-            {paymentReference}
-            {tracking}
-            <tr><td style="padding:6px 0">Adresse de livraison</td><td style="padding:6px 0;text-align:right">{E(order.DeliveryAddress)}</td></tr>
-          </table>
-          {note}
-          {extraHtml}
-          <p style="color:#75677a;font-size:13px;margin-top:24px">Conservez cet e-mail et votre référence pour le suivi. Beauty and Shine By Moucris.</p>
-        </div>
-        """;
+        if (!string.IsNullOrWhiteSpace(paymentInstructions))
+            lines.AddRange(["", "Comment payer :", paymentInstructions.Trim()]);
+
+        if (firstMessage)
+        {
+            lines.Add("");
+            lines.Add("Conservez cette référence pour le suivi, et ajoutez notre adresse à vos contacts pour recevoir nos messages.");
+        }
+
+        lines.Add("");
+        lines.Add("Une question ? Répondez simplement à ce message.");
+        lines.Add("");
+        lines.Add("Beauty and Shine By Moucris");
+
+        return Plain(string.Join("\n", lines));
     }
+
+    private static string FirstName(string fullName) =>
+        fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? fullName;
 
     private static string BuildSms(Command order, string headline)
     {
@@ -259,6 +266,12 @@ public sealed class OrderNotifications(
 
     private static string Money(decimal value) =>
         value.ToString("N0", CultureInfo.InvariantCulture).Replace(',', ' ') + " KMF";
+
+    /// Wraps the handwritten note in one plain div: encoded, with newlines rendered as breaks, no tables nor links.
+    private static string Plain(string text) =>
+        $"<div lang=\"fr\" style=\"font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222222;line-height:1.6\">{E(text).Replace("\n", "<br>")}</div>";
+
+    private static string E(string value) => WebUtility.HtmlEncode(value);
 
     private static string Compact(string? value, int maxLength)
     {

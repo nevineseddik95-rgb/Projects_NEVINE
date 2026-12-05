@@ -118,6 +118,10 @@
                     @if (a.href(r); as href) {
                       <button class="btn btn-ghost" type="button" (click)="openLink(href)"
                               [title]="'admin.smsHint' | translate">{{ t(a.label) }}</button>
+                      @if (whatsapp(href); as waHref) {
+                        <a class="btn btn-ghost" [href]="waHref" target="_blank" rel="noopener noreferrer"
+                           [title]="'admin.whatsappHint' | translate">💬</a>
+                      }
                     }
                   } @else if (canEdit) {
                     <button class="btn btn-primary" type="button" (click)="runAction(a, r)"
@@ -180,6 +184,10 @@
               @if (a.href) {
                 @if (a.href(r); as href) {
                   <button class="btn btn-ghost" type="button" (click)="openLink(href)">{{ t(a.label) }}</button>
+                  @if (whatsapp(href); as waHref) {
+                    <a class="btn btn-ghost" [href]="waHref" target="_blank" rel="noopener noreferrer"
+                       [title]="'admin.whatsappHint' | translate">💬</a>
+                  }
                 }
               } @else if (canEdit) {
                 <button class="btn btn-primary" type="button" (click)="runAction(a, r)"

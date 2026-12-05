@@ -606,13 +606,48 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.Contains(order.ReferenceNumber, email.Subject);
         Assert.Contains("<div lang=\"fr\"", email.HtmlBody);
         Assert.Contains("Beauty and Shine By Moucris", email.HtmlBody);
-        Assert.Contains("Bonjour Test Customer", email.HtmlBody);
-        Assert.Contains("Statut de la commande", email.HtmlBody);
+        Assert.Contains("Bonjour Test", email.HtmlBody);
+        Assert.Contains("Statut : En attente", email.HtmlBody);
         Assert.Contains("En attente", email.HtmlBody);
         Assert.Contains("Non payée", WebUtility.HtmlDecode(email.HtmlBody));
         Assert.Contains("Golden &lt;Bracelet&gt;", email.HtmlBody);
         Assert.Contains("Douala", email.HtmlBody);
         Assert.DoesNotContain("Hello ", email.HtmlBody);
+    }
+
+    [Fact]
+    public async Task Customer_emails_are_plain_notes_while_the_owner_keeps_the_tables()
+    {
+        const string email = "plain-mailing@example.com";
+        using var checkout = await SendJson(HttpMethod.Post, "/checkout", "Owner", new
+        {
+            fullName = "Amina Saïd",
+            email,
+            phone = "+269 321 55 66",
+            smsUpdates = false,
+            deliveryAddress = "Moroni",
+            depositAmount = 5000m,
+            paymentMethod = "MVola",
+            items = new[] { new { productId = ApiFixture.ProductId, quantity = 1 } }
+        });
+        Assert.Equal(HttpStatusCode.OK, checkout.StatusCode);
+        using var payload = JsonDocument.Parse(await checkout.Content.ReadAsStringAsync());
+        var reference = payload.RootElement.GetProperty("reference").GetString();
+        Assert.NotNull(reference);
+
+        // A table or a link is what the spam filters score as a campaign: the customer note stays plain prose.
+        // The owner mailbox is whitelisted, so the admin copy keeps its structured tables.
+        var adminEmail = fixture.TryTakeEmail("mouayadmohamed8@gmail.com", reference);
+        Assert.NotNull(adminEmail);
+        Assert.Contains("<table", adminEmail.HtmlBody);
+
+        var customerEmail = fixture.TryTakeEmail(email, reference);
+        Assert.NotNull(customerEmail);
+        Assert.DoesNotContain("<table", customerEmail.HtmlBody);
+        Assert.DoesNotContain("<a ", customerEmail.HtmlBody);
+        Assert.DoesNotContain("<h2", customerEmail.HtmlBody);
+        Assert.Contains(reference, customerEmail.HtmlBody);
+        Assert.Contains("Bonjour Amina", customerEmail.HtmlBody);
     }
 
     [Theory]
@@ -795,8 +830,8 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
         Assert.NotNull(createdEmail);
         Assert.Equal($"Commande reçue - {reference}", createdEmail.Subject);
         Assert.Contains("Nous avons bien reçu votre commande", WebUtility.HtmlDecode(createdEmail.HtmlBody));
-        Assert.Contains("Bonjour Cliente Française", WebUtility.HtmlDecode(createdEmail.HtmlBody));
-        Assert.Contains("Statut de la commande", createdEmail.HtmlBody);
+        Assert.Contains("Bonjour Cliente", WebUtility.HtmlDecode(createdEmail.HtmlBody));
+        Assert.Contains("Statut : En attente", createdEmail.HtmlBody);
         Assert.Contains("En attente", createdEmail.HtmlBody);
         Assert.Contains("Non payée", WebUtility.HtmlDecode(createdEmail.HtmlBody));
 
@@ -878,7 +913,8 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             var shippedEmail = fixture.TryTakeEmail(email, reference);
             Assert.NotNull(shippedEmail);
             Assert.Equal($"Mise à jour de commande : Expédiée - {reference}", shippedEmail.Subject);
-            Assert.Contains("Numéro de suivi", shippedEmail.HtmlBody);
+            // The plain note HTML-encodes accents, so the label is checked on the decoded body like the phrases above.
+            Assert.Contains("Numéro de suivi", WebUtility.HtmlDecode(shippedEmail.HtmlBody));
             Assert.Contains(tracking!, shippedEmail.HtmlBody);
             var shippedSms = fixture.TryTakeSms(phone, reference);
             Assert.NotNull(shippedSms);

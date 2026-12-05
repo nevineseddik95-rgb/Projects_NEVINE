@@ -12,6 +12,7 @@ import { LanguageService } from '../../core/language.service';
 import { RealtimeService } from '../../core/realtime.service';
 import { TranslatePipe } from '../../core/translate.pipe';
 import { CrudConfig, Field, Option, RowAction } from '../../core/models';
+import { whatsapp } from '../../core/sms';
 import { TranslationParams } from '../../core/translations';
 
 @Component({
@@ -32,6 +33,7 @@ export class CrudPageComponent implements OnInit {
   canEdit = this.auth.isOwner();
   canCreate = this.cfg.canCreate ?? this.canEdit;
   viewOnly = false;
+  readonly whatsapp = whatsapp;
 
   rows: any[] = [];
   newOrderIds = new Set<string>();
