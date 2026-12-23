@@ -107,13 +107,15 @@ interface Product {
                       (click)="selectGenre(genre === selectedGenre ? null : genre)">{{ genre }}</button>
             }
           </div>
-          <div class="chip-group" role="group" [attr.aria-label]="'common.material' | translate">
-            <span class="chip-label">{{ 'common.material' | translate }}</span>
-            @for (material of materialOptions; track material) {
-              <button type="button" [class.on]="selectedMaterial === material"
-                      (click)="selectMaterial(material === selectedMaterial ? null : material)">{{ material }}</button>
-            }
-          </div>
+          @if (materialOptions.length) {
+            <div class="chip-group" role="group" [attr.aria-label]="'common.material' | translate">
+              <span class="chip-label">{{ 'common.material' | translate }}</span>
+              @for (material of materialOptions; track material) {
+                <button type="button" [class.on]="selectedMaterial === material"
+                        (click)="selectMaterial(material === selectedMaterial ? null : material)">{{ material }}</button>
+              }
+            </div>
+          }
           <div class="chip-group" role="group" [attr.aria-label]="'common.color' | translate">
             <span class="chip-label">{{ 'common.color' | translate }}</span>
             @for (color of colorOptions; track color) {
