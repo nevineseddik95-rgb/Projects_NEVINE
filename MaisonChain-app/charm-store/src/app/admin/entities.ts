@@ -36,6 +36,41 @@ export const MATERIALS: CrudConfig = {
   fields: [{ key: 'name', label: 'common.name', type: 'text', required: true }]
 };
 
+const yesNo = [{ value: true, label: 'common.yes' }, { value: false, label: 'common.no' }];
+const decimalChoices = [0, 1, 2].map(value => ({ value, label: String(value) }));
+
+export const COUNTRIES: CrudConfig = {
+  title: 'admin.countries', singular: 'admin.country', endpoint: 'countries',
+  fields: [
+    { key: 'name', label: 'common.name', type: 'text', required: true },
+    { key: 'currency', label: 'common.currency', type: 'text', required: true },
+    { key: 'symbol', label: 'common.symbol', type: 'text', required: true },
+    { key: 'kmfPerUnit', label: 'common.rate', type: 'number', required: true },
+    { key: 'decimals', label: 'common.decimals', type: 'select', options: decimalChoices, defaultValue: 0 },
+    { key: 'dialCode', label: 'common.dialCode', type: 'text' },
+    { key: 'enabled', label: 'common.enabled', type: 'select', options: yesNo, defaultValue: true },
+    { key: 'isDefault', label: 'common.default', type: 'select', options: yesNo, defaultValue: false },
+    { key: 'sortOrder', label: 'common.order', type: 'number', defaultValue: 0, hideInList: true }
+  ],
+  quickChecks: [
+    { label: 'admin.enabledOnly', test: row => !!row.enabled },
+    { label: 'admin.defaultOnly', test: row => !!row.isDefault }
+  ]
+};
+
+export const PAYMENT_METHODS: CrudConfig = {
+  title: 'admin.paymentMethods', singular: 'admin.paymentMethod', endpoint: 'payment-methods',
+  fields: [
+    { key: 'countryId', label: 'common.country', type: 'select', lookup: 'countries', lookupLabel: 'name', required: true },
+    { key: 'name', label: 'common.name', type: 'text', required: true },
+    { key: 'number', label: 'payment.methodNumber', type: 'text' },
+    { key: 'instructions', label: 'payment.instructions', type: 'textarea', hideInList: true },
+    { key: 'enabled', label: 'common.enabled', type: 'select', options: yesNo, defaultValue: true },
+    { key: 'sortOrder', label: 'common.order', type: 'number', defaultValue: 0, hideInList: true }
+  ],
+  quickChecks: [{ label: 'admin.enabledOnly', test: row => !!row.enabled }]
+};
+
 const depositConfirmed = (row: any) => row.paymentStatus === 'Deposit paid' || row.paymentStatus === 'Paid in full';
 
 const orderSmsHref = (row: any): string | null => {
@@ -109,6 +144,7 @@ export const COMMANDS: CrudConfig = {
     { key: 'depositAmount', label: 'common.deposit', type: 'money', required: true },
     { key: 'paymentStatus', label: 'common.payment', type: 'select', readonly: true, options: PAYMENT_STATUSES.map(value => ({ value, label: value })) },
     { key: 'paymentMethod', label: 'common.payMethod', type: 'text', readonly: true, hideInList: true },
+    { key: 'countryName', label: 'common.country', type: 'text', readonly: true, hideInList: true },
     { key: 'paymentReference', label: 'common.transactionId', type: 'text' },
     { key: 'note', label: 'common.internalNote', type: 'textarea', hideInList: true },
     { key: 'updatedAt', label: 'common.updated', type: 'datetime', readonly: true, hideInList: true },

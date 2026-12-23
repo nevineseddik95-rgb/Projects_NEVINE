@@ -878,7 +878,7 @@ public sealed class PayoutAndSeoTests(ApiFixture fixture) : IClassFixture<ApiFix
             Assert.Equal($"Paiement soumis pour {reference}", paymentAdminEmail.Subject);
             Assert.Contains("indique avoir versé l’acompte", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
             Assert.Contains("Identifiant de transaction", paymentAdminEmail.HtmlBody);
-            Assert.Contains("Vérifiez-le dans votre relevé MVola", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
+            Assert.Contains("Vérifiez-le dans vos relevés de paiement", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
             Assert.Contains("Confirmer l’acompte", WebUtility.HtmlDecode(paymentAdminEmail.HtmlBody));
 
             using var confirmed = await SendJson(HttpMethod.Post, $"/commands/{order.Id}/confirm-payment", "Owner", new { });
@@ -1180,6 +1180,8 @@ public sealed class ApiFixture : IAsyncLifetime
         app.MapCustomersEndpoints();
         app.MapProductsEndpoints();
         app.MapMaterialsEndpPoints();
+        app.MapCountriesEndpPoints();
+        app.MapPaymentMethodsEndpPoints();
         app.MapSeoEndpoints();
         app.MapBackupEndpoints();
         await app.StartAsync();

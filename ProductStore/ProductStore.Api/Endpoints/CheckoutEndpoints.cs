@@ -23,6 +23,8 @@ public class CheckoutRequest
     public string DeliveryAddress { get; set; } = "";
     public decimal DepositAmount { get; set; }
     public string PaymentMethod { get; set; } = "";
+    public Guid? CountryId { get; set; }
+    public Guid? PaymentMethodId { get; set; }
     public List<CheckoutItem> Items { get; set; } = new();
 }
 
@@ -59,7 +61,7 @@ public static class CheckoutEndpoints
                 return Results.BadRequest("Name and a delivery address are required.");
             if (phone is null)
                 return Results.BadRequest("Enter a valid phone number, for example +269 321 2345 or 321 2345.");
-            if (!Methods.Contains(req.PaymentMethod))
+            if (!Methods.Contains(req.PaymentMethod) && req.PaymentMethodId is null)
                 return Results.BadRequest("Choose how you will pay the deposit.");
             if (req.Items.Count == 0 || req.Items.Count > MaxLines)
                 return Results.BadRequest("Your cart is empty.");
@@ -85,6 +87,32 @@ public static class CheckoutEndpoints
                 return Results.BadRequest($"The deposit must be at least {minDeposit:0} KMF, which is 40% of the total.");
             if (deposit > total)
                 return Results.BadRequest("The deposit cannot be more than the total.");
+
+            Country? country = null;
+            PaymentMethod? method = null;
+            if (req.PaymentMethodId is Guid methodId)
+            {
+                method = await db.PaymentMethods
+                    .Include(m => m.Country)
+                    .FirstOrDefaultAsync(m => m.Id == methodId, cancellationToken);
+                if (method is null || !method.Enabled)
+                    return Results.BadRequest("That payment method is no longer offered. Pick another one.");
+                if (method.Country is null || !method.Country.Enabled)
+                    return Results.BadRequest("That payment method belongs to a country that is switched off.");
+                country = method.Country;
+            }
+            else if (req.CountryId is Guid selectedCountry)
+            {
+                country = await db.Countries.FirstOrDefaultAsync(c => c.Id == selectedCountry, cancellationToken);
+                if (country is null || !country.Enabled)
+                    return Results.BadRequest("Pick the country you are ordering from.");
+            }
+            if (req.CountryId is Guid wantedCountry && country is not null && wantedCountry != country.Id)
+                return Results.BadRequest("That payment method cannot be used in the country you selected.");
+
+            var methodName = (method?.Name ?? req.PaymentMethod).Trim();
+            if (methodName.Length == 0)
+                return Results.BadRequest("Choose how you will pay the deposit.");
 
             var normalizedName = name.ToLowerInvariant();
             var customer = emailAddress.Length > 0
@@ -138,7 +166,11 @@ public static class CheckoutEndpoints
                 Total = total,
                 DepositAmount = deposit,
                 PaymentStatus = "Unpaid",
-                PaymentMethod = req.PaymentMethod
+                PaymentMethod = methodName,
+                CountryId = country?.Id,
+                CountryName = country?.Name,
+                Currency = country?.Currency,
+                TotalInCurrency = country is null ? null : CurrencyConverter.ToCurrency(total, country)
             };
             db.Commands.Add(order);
             await db.SaveChangesAsync(cancellationToken);
@@ -154,8 +186,20 @@ public static class CheckoutEndpoints
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
 
-            var payment = await PaymentSettings.ResolveMVolaAsync(db, config, cancellationToken);
-            var instructions = payment.Instructions;
+            string instructions;
+            string? account;
+            if (method is not null)
+            {
+                // A method the owner described himself must not fall back to the MVola wording.
+                instructions = PaymentSettings.Render(method.Instructions, method.Number);
+                account = string.IsNullOrWhiteSpace(method.Number) ? null : method.Number.Trim();
+            }
+            else
+            {
+                var payment = await PaymentSettings.ResolveMVolaAsync(db, config, cancellationToken);
+                instructions = payment.Instructions;
+                account = payment.MVolaNumber;
+            }
             var notificationResult = notifications.QueueOrderCreated(order, customer, instructions);
 
             await realtime.NotifyAsync(["commands", "customers", "commissions"], cancellationToken);
@@ -167,9 +211,16 @@ public static class CheckoutEndpoints
                 total,
                 deposit,
                 balance = total - deposit,
-                method = req.PaymentMethod,
+                method = methodName,
                 instructions,
-                mvolaNumber = payment.MVolaNumber,
+                mvolaNumber = account,
+                country = order.CountryName,
+                currency = order.Currency,
+                symbol = country?.Symbol,
+                decimals = country?.Decimals ?? 0,
+                totalInCurrency = order.TotalInCurrency,
+                depositInCurrency = country is null ? (decimal?)null : CurrencyConverter.ToCurrency(deposit, country),
+                balanceInCurrency = country is null ? (decimal?)null : CurrencyConverter.ToCurrency(total - deposit, country),
                 emailQueued = notificationResult.EmailQueued,
                 smsQueued = notificationResult.SmsQueued,
                 smsRequested = customer.SmsUpdates,
@@ -224,11 +275,12 @@ public static class CheckoutEndpoints
             }
 
             var notificationResult = notifications.QueuePaymentSubmitted(order, customer);
+            var where = string.IsNullOrWhiteSpace(order.CountryName) ? "" : $" ({order.CountryName})";
             NotifyAdmin(emailQueue, config,
                 $"Paiement soumis pour {order.ReferenceNumber}",
-                $"<p>{WebUtility.HtmlEncode(customer.FullName)} indique avoir versé l’acompte pour la commande <strong>{WebUtility.HtmlEncode(order.ReferenceNumber)}</strong> ({Money(order.DepositAmount)}).</p>" +
+                $"<p>{WebUtility.HtmlEncode(customer.FullName)} indique avoir versé l’acompte pour la commande <strong>{WebUtility.HtmlEncode(order.ReferenceNumber)}</strong> ({Money(order.DepositAmount)}) par {WebUtility.HtmlEncode(order.PaymentMethod)}{where}.</p>" +
                 $"<p>Identifiant de transaction : <strong>{WebUtility.HtmlEncode(order.PaymentReference)}</strong></p>" +
-                "<p>Vérifiez-le dans votre relevé MVola, puis cliquez sur <em>Confirmer l’acompte</em> dans la page Commandes de l’administration.</p>");
+                "<p>Vérifiez-le dans vos relevés de paiement, puis cliquez sur <em>Confirmer l’acompte</em> dans la page Commandes de l’administration.</p>");
             await realtime.NotifyAsync(["commands"], cancellationToken);
 
             return Results.Ok(new

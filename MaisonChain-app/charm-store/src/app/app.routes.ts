@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, ownerGuard } from './core/auth.guard'
-import { PRODUCTS, GENRES, COLORS, SIZES, MATERIALS, COMMANDS, CUSTOMERS, ADMINS } from './admin/entities';
+import { PRODUCTS, GENRES, COLORS, SIZES, MATERIALS, COUNTRIES, PAYMENT_METHODS, COMMANDS, CUSTOMERS, ADMINS } from './admin/entities';
 
 const crud = () => import('./admin/crud/crud-page.component').then(m => m.CrudPageComponent);
 
@@ -26,7 +26,9 @@ export const routes: Routes = [
       { path: 'genres',    loadComponent: crud, data: { config: GENRES } },
       { path: 'colors',    loadComponent: crud, data: { config: COLORS } },
       { path: 'sizes',     loadComponent: crud, data: { config: SIZES } },
-      { path: 'materials', loadComponent: crud, data: { config: MATERIALS } }
+      { path: 'materials', loadComponent: crud, data: { config: MATERIALS } },
+      { path: 'countries', loadComponent: crud, data: { config: COUNTRIES } },
+      { path: 'payment-methods', loadComponent: crud, data: { config: PAYMENT_METHODS } }
     ]
   },
   { path: 'favorites', loadComponent: () => import('./shop/favorites.component').then(m => m.FavoritesComponent) },

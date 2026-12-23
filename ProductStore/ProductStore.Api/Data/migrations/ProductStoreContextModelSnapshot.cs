@@ -98,6 +98,55 @@ namespace productStore.Api.Data.migrations
                     b.ToTable("CommandItems");
                 });
 
+            modelBuilder.Entity("ProductStore.Api.Models.Country", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
+
+                    b.Property<int>("Decimals")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DialCode")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsDefault")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("KmfPerUnit")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(6)
+                        .HasColumnType("character varying(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Countries");
+                });
+
             modelBuilder.Entity("ProductStore.Api.Models.Genre", b =>
                 {
                     b.Property<Guid>("Id")
@@ -127,6 +176,41 @@ namespace productStore.Api.Data.migrations
                     b.HasKey("Id");
 
                     b.ToTable("Materials");
+                });
+
+            modelBuilder.Entity("ProductStore.Api.Models.PaymentMethod", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CountryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Instructions")
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Number")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CountryId");
+
+                    b.ToTable("PaymentMethods");
                 });
 
             modelBuilder.Entity("ProductStore.Api.Models.PaymentSetting", b =>
@@ -323,6 +407,13 @@ namespace productStore.Api.Data.migrations
                     b.Property<DateTime?>("CommissionRemovedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CountryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CountryName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -340,6 +431,10 @@ namespace productStore.Api.Data.migrations
                     b.Property<string>("CreatedByAdminRole")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Currency")
+                        .HasMaxLength(5)
+                        .HasColumnType("character varying(5)");
 
                     b.Property<Guid>("CustomerId")
                         .HasColumnType("uuid");
@@ -410,6 +505,10 @@ namespace productStore.Api.Data.migrations
                     b.Property<decimal>("Total")
                         .HasColumnType("numeric");
 
+                    b.Property<decimal?>("TotalInCurrency")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("TrackingNumber")
                         .HasColumnType("text");
 
@@ -417,6 +516,8 @@ namespace productStore.Api.Data.migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CountryId");
 
                     b.HasIndex("CreatedAt");
 
@@ -467,6 +568,17 @@ namespace productStore.Api.Data.migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("ProductStore.Api.Models.PaymentMethod", b =>
+                {
+                    b.HasOne("ProductStore.Api.Models.Country", "Country")
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Country");
+                });
+
             modelBuilder.Entity("ProductStore.Api.Models.Product", b =>
                 {
                     b.HasOne("ProductStore.Api.Models.Color", "Color")
@@ -503,6 +615,11 @@ namespace productStore.Api.Data.migrations
 
             modelBuilder.Entity("productStore.Api.Models.Command", b =>
                 {
+                    b.HasOne("ProductStore.Api.Models.Country", null)
+                        .WithMany()
+                        .HasForeignKey("CountryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ProductStore.Api.Models.AdminUser", null)
                         .WithMany()
                         .HasForeignKey("CreatedByAdminId")

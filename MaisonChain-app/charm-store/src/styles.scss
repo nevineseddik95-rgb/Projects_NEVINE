@@ -127,6 +127,7 @@ td.ref { font-size: .85rem; }
 .language-switch button { min-width: 2.6rem; min-height: 2.5rem; padding: 0 .55rem; border: 0; background: #fff; color: var(--muted); font-size: .78rem; font-weight: 800; cursor: pointer; }
 .language-switch button.on { background: var(--brass); color: var(--ink); }
 .language-switch button:focus-visible { outline-offset: -3px; }
+.country-switch select { width: auto; max-width: 11rem; min-height: 2.5rem; padding: .3rem .5rem; font-size: .78rem; font-weight: 700; cursor: pointer; }
 .column-picker { position: relative; }
 .column-picker summary { list-style: none; cursor: pointer; }
 .column-picker summary::-webkit-details-marker { display: none; }
@@ -362,6 +363,9 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .checkout form { background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 1.25rem; min-width: 0; }
 .hint { color: var(--muted); font-size: .85rem; margin: 0; }
 .notice { background: #ecdff0; border-left: 4px solid var(--amethyst); padding: .8rem 1rem; border-radius: 5px; }
+.pay-account { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; margin: .5rem 0; }
+.pay-account strong { color: var(--amethyst); font-size: .78rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.pay-account span { font-size: 1.15rem; font-weight: 700; letter-spacing: .04em; }
 .payment-actions { display: flex; justify-content: flex-end; gap: .6rem; }
 
 .animate-in { animation: card-in .45s ease backwards; }

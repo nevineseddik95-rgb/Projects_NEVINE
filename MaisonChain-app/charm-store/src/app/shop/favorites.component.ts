@@ -3,7 +3,9 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { CartService } from '../core/cart.service';
 import { FavoritesService } from '../core/favorites.service';
-import { KmfPipe } from '../core/kmf.pipe';
+import { CountrySwitcherComponent } from '../core/country-switcher.component';
+import { MoneyPipe } from '../core/money.pipe';
+
 import { ImageFallbackDirective } from '../core/image-fallback.directive';
 import { LanguageService } from '../core/language.service';
 import { LanguageSwitcherComponent } from '../core/language-switcher.component';
@@ -23,13 +25,14 @@ interface Product {
 @Component({
   selector: 'app-favorites',
   standalone: true,
-  imports: [KmfPipe, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
+  imports: [MoneyPipe, CountrySwitcherComponent, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
       <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav" [attr.aria-label]="'shop.allProducts' | translate">
         <a class="nav-link" routerLink="/">{{ 'shop.allProducts' | translate }}</a>
         <a class="nav-link" routerLink="/cart">{{ 'shop.cart' | translate }} <span class="nav-badge">{{ cart.count() }}</span></a>
+        <app-country-switcher />
         <app-language-switcher />
       </nav>
     </header>
@@ -57,7 +60,7 @@ interface Product {
                 <p class="product-kind">{{ p.genre }}</p>
                 <h2><a [routerLink]="['/product', p.id]">{{ p.model }}</a></h2>
                 <p class="muted">{{ p.color }}@if (p.size) { · {{ 'common.size' | translate }} {{ p.size }} }</p>
-                <p class="price">{{ p.price | kmf }}</p>
+                <p class="price">{{ p.price | money }}</p>
                 <div class="product-actions">
                   <button class="btn btn-primary" type="button" (click)="add(p)">{{ 'shop.addToCart' | translate }}</button>
                   <a class="btn btn-ghost" [routerLink]="['/product', p.id]">{{ 'shop.details' | translate }}</a>

@@ -5,7 +5,9 @@ import { ApiService } from '../core/api.service';
 import { CartService } from '../core/cart.service';
 import { FavoritesService } from '../core/favorites.service';
 import { ImageFallbackDirective } from '../core/image-fallback.directive';
-import { KmfPipe } from '../core/kmf.pipe';
+import { CountrySwitcherComponent } from '../core/country-switcher.component';
+import { MoneyPipe } from '../core/money.pipe';
+
 import { LanguageService } from '../core/language.service';
 import { LanguageSwitcherComponent } from '../core/language-switcher.component';
 import { SeoService } from '../core/seo.service';
@@ -27,13 +29,14 @@ interface Product {
 @Component({
   selector: 'app-product',
   standalone: true,
-  imports: [RouterLink, ImageFallbackDirective, KmfPipe, LanguageSwitcherComponent, TranslatePipe],
+  imports: [RouterLink, ImageFallbackDirective, MoneyPipe, CountrySwitcherComponent, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
       <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav" [attr.aria-label]="'shop.allProducts' | translate">
         <a class="nav-link" routerLink="/favorites">{{ 'shop.favorites' | translate }} <span class="nav-badge">{{ favs.count() }}</span></a>
         <a class="nav-link" routerLink="/cart">{{ 'shop.cart' | translate }} <span class="nav-badge">{{ cart.count() }}</span></a>
+        <app-country-switcher />
         <app-language-switcher />
       </nav>
     </header>
@@ -62,7 +65,7 @@ interface Product {
           <div class="product-detail-body">
             <p class="eyebrow">{{ item.genre }}</p>
             <h1>{{ item.model }}</h1>
-            <p class="price product-detail-price">{{ item.price | kmf }}</p>
+            <p class="price product-detail-price">{{ item.price | money }}</p>
             <p class="product-description">{{ description() }}</p>
             <dl class="facts">
               <dt>{{ 'common.color' | translate }}</dt><dd>{{ item.color || '—' }}</dd>

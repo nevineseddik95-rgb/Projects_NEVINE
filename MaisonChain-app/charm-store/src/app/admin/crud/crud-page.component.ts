@@ -294,7 +294,12 @@ export class CrudPageComponent implements OnInit {
     if (f.key === 'status' && v) return this.t(`status.${v}`);
     if (f.key === 'paymentStatus' && v) return this.t(`payment.${v}`);
     if (f.key === 'role' && v) return this.t(`admin.${String(v).toLowerCase()}`);
-    return f.type === 'select' ? this.options(f).find(o => o.value === v)?.label ?? '' : v ?? '';
+    return f.type === 'select' ? this.optionLabel(this.options(f).find(o => o.value === v)?.label ?? '') : v ?? '';
+  }
+
+  /** Configured choices such as "common.yes" are translation keys; choices built from data are plain text. */
+  optionLabel(label: string): string {
+    return /^[a-z][a-z0-9]*(\.[a-zA-Z][\w]*)+$/.test(label) ? this.t(label) : label;
   }
 
   customerName(row: any): string {

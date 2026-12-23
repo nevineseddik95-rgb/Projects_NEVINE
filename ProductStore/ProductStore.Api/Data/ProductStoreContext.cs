@@ -12,6 +12,8 @@ public class ProductStoreContext(DbContextOptions<ProductStoreContext> options)
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Genre> Genres => Set<Genre>();
     public DbSet<Material> Materials => Set<Material>();
+    public DbSet<Country> Countries => Set<Country>();
+    public DbSet<PaymentMethod> PaymentMethods => Set<PaymentMethod>();
 
     public DbSet<Color> Colors => Set<Color>();
     public DbSet<Size> Sizes => Set<Size>();
@@ -58,6 +60,14 @@ protected override void OnModelCreating(ModelBuilder b)
         e.Property(c => c.CreatedByAdminName).HasMaxLength(100);
         e.Property(c => c.CreatedByAdminRole).HasMaxLength(20);
         e.Property(c => c.CreatedByAdminPhone).HasMaxLength(20);
+        e.Property(c => c.CountryName).HasMaxLength(60);
+        e.Property(c => c.Currency).HasMaxLength(5);
+        e.Property(c => c.TotalInCurrency).HasPrecision(18, 2);
+        // An order keeps the country name it was placed with even after the owner retires the country.
+        e.HasOne<Country>()
+            .WithMany()
+            .HasForeignKey(c => c.CountryId)
+            .OnDelete(DeleteBehavior.SetNull);
         e.HasOne<ProductStore.Api.Models.AdminUser>()
             .WithMany()
             .HasForeignKey(c => c.CreatedByAdminId)
@@ -76,6 +86,25 @@ protected override void OnModelCreating(ModelBuilder b)
         e.HasKey(i => i.FileName);
     });
     b.Entity<Material>(e => e.Property(m => m.Name).HasMaxLength(60));
+    b.Entity<Country>(e =>
+    {
+        e.Property(c => c.Name).HasMaxLength(60);
+        e.Property(c => c.Currency).HasMaxLength(5);
+        e.Property(c => c.Symbol).HasMaxLength(6);
+        e.Property(c => c.DialCode).HasMaxLength(8);
+        e.Property(c => c.KmfPerUnit).HasPrecision(18, 4);
+        e.HasIndex(c => c.Name).IsUnique();
+    });
+    b.Entity<PaymentMethod>(e =>
+    {
+        e.Property(m => m.Name).HasMaxLength(60);
+        e.Property(m => m.Number).HasMaxLength(32);
+        e.Property(m => m.Instructions).HasMaxLength(600);
+        e.HasOne(m => m.Country)
+            .WithMany()
+            .HasForeignKey(m => m.CountryId)
+            .OnDelete(DeleteBehavior.Cascade);
+    });
     b.Entity<Product>(e =>
     {
         e.Property(p => p.Description).HasMaxLength(2000);

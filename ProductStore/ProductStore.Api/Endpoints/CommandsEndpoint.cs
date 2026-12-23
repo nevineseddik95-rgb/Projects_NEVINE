@@ -63,7 +63,8 @@ public sealed record OrderResponse(
     decimal DepositAmount,
     string PaymentStatus,
     string? PaymentReference,
-    string? PaymentMethod);
+    string? PaymentMethod,
+    string? CountryName);
 
 public sealed record CommissionResponse(
     Guid OrderId,
@@ -531,7 +532,8 @@ public static class CommandsEndpoints
                 command.DepositAmount,
                 command.PaymentStatus,
                 command.PaymentReference,
-                command.PaymentMethod);
+                command.PaymentMethod,
+                command.CountryName);
 
         return query;
     }

@@ -38,4 +38,10 @@ public class Command
     public string PaymentStatus { get; set; } = "Unpaid";
     public string? PaymentReference { get; set; }
     public string? PaymentMethod { get; set; }
+    public Guid? CountryId { get; set; }
+    public string? CountryName { get; set; }
+    public string? Currency { get; set; }
+
+    // What the buyer was shown in their own currency. The KMF Total stays the amount we are owed.
+    public decimal? TotalInCurrency { get; set; }
 }

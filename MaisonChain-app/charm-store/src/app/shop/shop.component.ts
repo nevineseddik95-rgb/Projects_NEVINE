@@ -7,7 +7,9 @@ import { ApiService } from '../core/api.service';
 import { CartService } from '../core/cart.service';
 import { FavoritesService } from '../core/favorites.service';
 import { ImageFallbackDirective } from '../core/image-fallback.directive';
-import { KmfPipe } from '../core/kmf.pipe';
+import { CountryService } from '../core/country.service';
+import { CountrySwitcherComponent } from '../core/country-switcher.component';
+import { MoneyPipe } from '../core/money.pipe';
 import { LanguageService } from '../core/language.service';
 import { LanguageSwitcherComponent } from '../core/language-switcher.component';
 import { TranslatePipe } from '../core/translate.pipe';
@@ -29,13 +31,14 @@ interface Product {
 @Component({
   selector: 'app-shop',
   standalone: true,
-  imports: [KmfPipe, DatePipe, FormsModule, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
+  imports: [MoneyPipe, CountrySwitcherComponent, DatePipe, FormsModule, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
       <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav" [attr.aria-label]="'shop.allProducts' | translate">
         <a class="nav-link" routerLink="/favorites">{{ 'shop.favorites' | translate }} <span class="nav-badge">{{ favs.count() }}</span></a>
         <a class="nav-link" routerLink="/cart">{{ 'shop.cart' | translate }} <span class="nav-badge">{{ cart.count() }}</span></a>
+        <app-country-switcher />
         <app-language-switcher />
       </nav>
     </header>
@@ -90,12 +93,12 @@ interface Product {
             </select>
           </div>
           <div class="filter">
-            <span>{{ 'shop.priceKmf' | translate }}</span>
+            <span>{{ 'shop.priceRange' | translate: { currency: countries.currencyLabel } }}</span>
             <div class="pair">
-              <input id="minPrice" name="minPrice" class="num" type="number" min="0" [placeholder]="'common.min' | translate"
+              <input id="minPrice" name="minPrice" class="num" type="number" min="0" [step]="countries.step" [placeholder]="'common.min' | translate"
                      [attr.aria-label]="'shop.minimumPrice' | translate" [(ngModel)]="minPrice" (ngModelChange)="page = 1">
               <span>{{ 'common.to' | translate }}</span>
-              <input id="maxPrice" name="maxPrice" class="num" type="number" min="0" [placeholder]="'common.max' | translate"
+              <input id="maxPrice" name="maxPrice" class="num" type="number" min="0" [step]="countries.step" [placeholder]="'common.max' | translate"
                      [attr.aria-label]="'shop.maximumPrice' | translate" [(ngModel)]="maxPrice" (ngModelChange)="page = 1">
             </div>
           </div>
@@ -183,7 +186,7 @@ interface Product {
                   <p class="product-kind">{{ product.genre }}</p>
                   <h3><a class="link" [routerLink]="['/product', product.id]">{{ product.model }}</a></h3>
                   <p class="muted">{{ product.color }}@if (product.material) { · {{ product.material }} }@if (product.size) { · {{ 'common.size' | translate }} {{ product.size }} }</p>
-                  <p class="price">{{ product.price | kmf }}</p>
+                  <p class="price">{{ product.price | money }}</p>
                   <div class="product-actions">
                     <button class="btn btn-primary" type="button" (click)="add(product)">{{ 'shop.addToCart' | translate }}</button>
                     <a class="btn btn-ghost" [routerLink]="['/product', product.id]">{{ 'shop.details' | translate }}</a>
@@ -223,7 +226,7 @@ interface Product {
             @for (product of recentlyViewed; track product.id) {
               <button class="recent-card" type="button" (click)="open(product)">
                 <img [src]="api.img(product.imageUrl)" [alt]="product.model" appImageFallback>
-                <span><strong>{{ product.model }}</strong><small>{{ product.price | kmf }}</small></span>
+                <span><strong>{{ product.model }}</strong><small>{{ product.price | money }}</small></span>
               </button>
             }
           </div>
@@ -242,7 +245,7 @@ interface Product {
         <div class="modal-body">
           <p class="eyebrow">{{ selected.genre }}</p>
           <h2>{{ selected.model }}</h2>
-          <p class="price">{{ selected.price | kmf }}</p>
+          <p class="price">{{ selected.price | money }}</p>
           <dl class="facts">
             <dt>{{ 'common.color' | translate }}</dt><dd>{{ selected.color }}</dd>
             @if (selected.material) { <dt>{{ 'common.material' | translate }}</dt><dd>{{ selected.material }}</dd> }
@@ -274,6 +277,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   cart = inject(CartService);
   favs = inject(FavoritesService);
   language = inject(LanguageService);
+  countries = inject(CountryService);
   private route = inject(ActivatedRoute);
 
   products: Product[] = [];
@@ -327,6 +331,10 @@ export class ShopComponent implements OnInit, OnDestroy {
       product.material.toLowerCase().includes(query) ||
       product.description.toLowerCase().includes(query);
 
+    // The shopper types prices in their own currency; prices are kept in Comorian francs.
+    const lowest = this.hasValue(this.minPrice) ? this.countries.toKmf(Number(this.minPrice)) : null;
+    const highest = this.hasValue(this.maxPrice) ? this.countries.toKmf(Number(this.maxPrice)) : null;
+
     const filtered = this.products.filter(product =>
       matchesQuery(product) &&
       (this.selectedGenre === null || product.genre === this.selectedGenre) &&
@@ -335,8 +343,8 @@ export class ShopComponent implements OnInit, OnDestroy {
       (this.selectedMaterial === null || product.material === this.selectedMaterial) &&
       (!this.onlyFavorites || this.favs.has(product.id)) &&
       (!this.onlyNew || this.isNew(product)) &&
-      (!this.hasValue(this.minPrice) || product.price >= Number(this.minPrice)) &&
-      (!this.hasValue(this.maxPrice) || product.price <= Number(this.maxPrice)));
+      (lowest === null || product.price >= lowest) &&
+      (highest === null || product.price <= highest));
 
     switch (this.sort) {
       case 'name': return filtered.sort((a, b) => a.model.localeCompare(b.model));

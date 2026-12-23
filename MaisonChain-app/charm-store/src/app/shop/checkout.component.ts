@@ -1,14 +1,25 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize, timeout } from 'rxjs';
 import { ApiService } from '../core/api.service';
 import { CartService, toCartProduct } from '../core/cart.service';
-import { KmfPipe } from '../core/kmf.pipe';
+import { CountryService } from '../core/country.service';
+import { CountrySwitcherComponent } from '../core/country-switcher.component';
+import { MoneyPipe } from '../core/money.pipe';
 import { LanguageService } from '../core/language.service';
 import { LanguageSwitcherComponent } from '../core/language-switcher.component';
 import { TranslatePipe } from '../core/translate.pipe';
 import { TranslationParams } from '../core/translations';
+
+interface CheckoutMethod {
+  id: string;
+  countryId: string;
+  name: string;
+  number: string | null;
+  instructions: string | null;
+  enabled: boolean;
+}
 
 interface CheckoutResult {
   reference: string;
@@ -18,6 +29,8 @@ interface CheckoutResult {
   balance: number;
   method: string;
   instructions: string;
+  mvolaNumber: string | null;
+  country: string | null;
   emailQueued: boolean;
   smsQueued: boolean;
   smsRequested: boolean;
@@ -27,12 +40,13 @@ interface CheckoutResult {
 @Component({
   selector: 'app-checkout',
   standalone: true,
-  imports: [KmfPipe, FormsModule, RouterLink, LanguageSwitcherComponent, TranslatePipe],
+  imports: [MoneyPipe, CountrySwitcherComponent, FormsModule, RouterLink, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
       <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav">
         <a class="nav-link" routerLink="/cart">{{ 'checkout.backToCart' | translate }}</a>
+        <app-country-switcher />
         <app-language-switcher />
       </nav>
     </header>
@@ -51,14 +65,17 @@ interface CheckoutResult {
             <p class="hint">{{ 'checkout.smsQueued' | translate }}</p>
           }
           @for (i of done.items; track i.model) {
-            <div class="row"><span>{{ i.model }} × {{ i.quantity }}</span><span>{{ i.lineTotal | kmf }}</span></div>
+            <div class="row"><span>{{ i.model }} × {{ i.quantity }}</span><span>{{ i.lineTotal | money }}</span></div>
           }
-          <div class="row"><strong>{{ 'common.total' | translate }}</strong><strong>{{ done.total | kmf }}</strong></div>
-          <div class="row"><span>{{ 'checkout.depositNow' | translate }}</span><strong>{{ done.deposit | kmf }}</strong></div>
-          <div class="row"><span>{{ 'checkout.balanceLater' | translate }}</span><span>{{ done.balance | kmf }}</span></div>
+          <div class="row"><strong>{{ 'common.total' | translate }}</strong><strong>{{ done.total | money }}</strong></div>
+          <div class="row"><span>{{ 'checkout.depositNow' | translate }}</span><strong>{{ done.deposit | money }}</strong></div>
+          <div class="row"><span>{{ 'checkout.balanceLater' | translate }}</span><span>{{ done.balance | money }}</span></div>
         </section>
         <section>
           <h2>{{ 'checkout.payWith' | translate: { method: done.method } }}</h2>
+          @if (done.mvolaNumber) {
+            <p class="pay-account"><strong>{{ 'checkout.accountLabel' | translate }}</strong><span>{{ done.mvolaNumber }}</span></p>
+          }
           <p>{{ done.instructions || ('checkout.instructionsFallback' | translate) }}</p>
 
           @if (noticeSent) {
@@ -90,11 +107,14 @@ interface CheckoutResult {
 
         <section class="summary" [attr.aria-label]="'common.yourOrder' | translate">
           @for (l of cart.lines(); track l.productId) {
-            <div class="row"><span>{{ l.model }} × {{ l.quantity }}</span><span>{{ l.price * l.quantity | kmf }}</span></div>
+            <div class="row"><span>{{ l.model }} × {{ l.quantity }}</span><span>{{ l.price * l.quantity | money }}</span></div>
           }
-          <div class="row"><strong>{{ 'common.total' | translate }}</strong><strong>{{ cart.total() | kmf }}</strong></div>
-          <div class="row"><span>{{ 'common.minimumDeposit' | translate }}</span><span>{{ minDeposit | kmf }}</span></div>
-          <div class="row"><span>{{ 'checkout.balanceAfterDeposit' | translate }}</span><span>{{ balance | kmf }}</span></div>
+          <div class="row"><strong>{{ 'common.total' | translate }}</strong><strong>{{ cart.total() | money }}</strong></div>
+          <div class="row"><span>{{ 'common.minimumDeposit' | translate }}</span><span>{{ minDepositKmf | money }}</span></div>
+          <div class="row"><span>{{ 'checkout.balanceAfterDeposit' | translate }}</span><span>{{ balance | money }}</span></div>
+          @if (countryName) {
+            <div class="row"><span>{{ 'country.shippingTo' | translate }}</span><span>{{ countryName }}</span></div>
+          }
         </section>
 
         <form #f="ngForm" (ngSubmit)="submit()">
@@ -109,7 +129,10 @@ interface CheckoutResult {
           </div>
           <div class="field">
             <label for="phone">{{ 'checkout.phone' | translate }}</label>
-            <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+269 321 2345" [(ngModel)]="phone" required>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" [placeholder]="phonePlaceholder" [(ngModel)]="phone" required>
+            @if (countries.dialCode) {
+              <p class="hint">{{ 'checkout.phoneCountryHint' | translate: { code: countries.dialCode } }}</p>
+            }
           </div>
           @if (smsAvailable) {
             <label class="check">
@@ -123,14 +146,22 @@ interface CheckoutResult {
             <textarea id="address" name="address" rows="3" autocomplete="street-address" [(ngModel)]="address" required></textarea>
           </div>
           <div class="field">
-            <label for="deposit">{{ 'checkout.depositLabel' | translate }}</label>
-            <input id="deposit" name="deposit" type="number" step="1" [min]="minDeposit" [max]="cart.total()" [(ngModel)]="deposit" required>
+            <label for="deposit">{{ 'checkout.depositLabel' | translate: { currency: countries.currencyLabel } }}</label>
+            <input id="deposit" name="deposit" type="number" [step]="countries.step" [min]="minDeposit"
+                   [max]="countries.toCurrency(cart.total())" [(ngModel)]="deposit" required>
             <p class="hint">{{ depositHint }}</p>
           </div>
           <div class="field">
             <label for="method">{{ 'checkout.paymentMethod' | translate }}</label>
-            <input id="method" name="method" [(ngModel)]="method" readonly>
-            <p class="hint">{{ 'checkout.methodHint' | translate }}</p>
+            @if (countryMethods.length) {
+              <select id="method" name="method" [ngModel]="methodId" (ngModelChange)="selectMethod($event)">
+                @for (m of countryMethods; track m.id) { <option [value]="m.id">{{ m.name }}</option> }
+              </select>
+              <p class="hint">{{ 'checkout.methodCountryHint' | translate: { country: countryName } }}</p>
+            } @else {
+              <input id="method" name="method" [value]="fallbackMethod" readonly>
+              <p class="hint">{{ 'checkout.methodHint' | translate }}</p>
+            }
           </div>
 
           @if (error) { <p class="alert" role="alert">{{ error }}</p> }
@@ -146,6 +177,7 @@ export class CheckoutComponent implements OnInit {
   api = inject(ApiService);
   cart = inject(CartService);
   language = inject(LanguageService);
+  countries = inject(CountryService);
 
   fullName = '';
   email = '';
@@ -153,7 +185,10 @@ export class CheckoutComponent implements OnInit {
   smsAvailable = false;
   smsUpdates = false;
   address = '';
-  method = 'MVola';
+  readonly fallbackMethod = 'MVola';
+  methods: CheckoutMethod[] = [];
+  selectedMethodId: string | null = null;
+  /** The deposit the shopper types, in the currency shown on screen. */
   deposit: number | null = null;
   busy = false;
   error = '';
@@ -163,6 +198,15 @@ export class CheckoutComponent implements OnInit {
   noticeSent = false;
   noticeSmsQueued = false;
   noticeError = '';
+
+  constructor() {
+    effect(() => {
+      this.countries.current();
+      this.cart.lines();
+      this.selectedMethodId = null;
+      this.deposit = this.minDeposit;
+    });
+  }
 
   t(key: string, params: TranslationParams = {}): string { return this.language.t(key, params); }
 
@@ -176,43 +220,90 @@ export class CheckoutComponent implements OnInit {
       error: () => (this.smsAvailable = false)
     });
     this.api.list('products').subscribe({
-      next: rows => {
-        this.cart.sync(rows.map(toCartProduct));
-        this.deposit = this.minDeposit;
-      }
+      next: rows => this.cart.sync(rows.map(toCartProduct))
+    });
+    this.api.list<CheckoutMethod>('payment-methods').subscribe({
+      next: rows => (this.methods = (rows ?? []).filter(method => method.enabled)),
+      error: () => (this.methods = [])
     });
   }
 
-  get minDeposit(): number {
+  get countryName(): string { return this.countries.current()?.name ?? ''; }
+
+  get phonePlaceholder(): string {
+    const code = this.countries.dialCode;
+    return code ? `${code} ...` : '+269 321 2345';
+  }
+
+  get countryMethods(): CheckoutMethod[] {
+    const country = this.countries.current();
+    if (!country) return [];
+    return this.methods.filter(method => method.countryId === country.id);
+  }
+
+  get methodId(): string | null {
+    return this.selectedMethodId ?? this.countryMethods[0]?.id ?? null;
+  }
+
+  get methodName(): string {
+    return this.countryMethods.find(method => method.id === this.methodId)?.name ?? this.fallbackMethod;
+  }
+
+  selectMethod(id: string): void { this.selectedMethodId = id; }
+
+  /** 40% of the KMF total, in the currency the shopper sees. */
+  get minDepositKmf(): number {
     return Math.ceil((Math.round(this.cart.total() * 100) * 40) / 10000);
   }
 
+  get minDeposit(): number {
+    return this.countries.toCurrency(this.minDepositKmf);
+  }
+
   get balance(): number {
-    return Math.max(0, this.cart.total() - (this.deposit ?? 0));
+    return Math.max(0, this.cart.total() - this.depositKmf);
+  }
+
+  private get depositValue(): number | null {
+    const raw = this.deposit as unknown;
+    if (raw === null || raw === undefined || raw === '') return null;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : null;
+  }
+
+  get depositKmf(): number {
+    const value = this.depositValue;
+    return value === null ? 0 : Math.max(this.minDepositKmf, this.countries.toKmf(value));
   }
 
   get depositHint(): string {
-    const money = (value: number) => new Intl.NumberFormat(this.language.locale(), { maximumFractionDigits: 0 }).format(value) + ' KMF';
-    return this.t('checkout.depositHint', { minimum: money(this.minDeposit), total: money(this.cart.total()) });
+    return this.t('checkout.depositHint', {
+      minimum: this.countries.format(this.minDepositKmf),
+      total: this.countries.format(this.cart.total())
+    });
   }
 
   get depositOk(): boolean {
-    return this.deposit != null && this.cart.total() > 0 &&
-      this.deposit >= this.minDeposit && this.deposit <= this.cart.total();
+    const value = this.depositValue;
+    return value !== null && this.cart.total() > 0 &&
+      value >= this.minDeposit - 0.005 && this.depositKmf <= this.cart.total();
   }
 
   submit(): void {
     if (!this.depositOk || this.busy) return;
     this.busy = true;
     this.error = '';
+    const countryId = this.countries.current()?.id ?? null;
     this.api.create('checkout', {
       fullName: this.fullName,
       email: this.email,
       phone: this.phone,
       smsUpdates: this.smsAvailable && this.smsUpdates,
       deliveryAddress: this.address,
-      depositAmount: this.deposit,
-      paymentMethod: this.method,
+      depositAmount: this.depositKmf,
+      paymentMethod: this.methodName,
+      paymentMethodId: this.methodId,
+      countryId,
       items: this.cart.lines().map(l => ({ productId: l.productId, quantity: l.quantity }))
     }).pipe(
       timeout(30000),

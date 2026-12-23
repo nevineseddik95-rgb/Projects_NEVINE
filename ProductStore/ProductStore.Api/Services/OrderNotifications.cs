@@ -92,6 +92,12 @@ public sealed class OrderNotifications(
         var note = string.IsNullOrWhiteSpace(order.Note)
             ? ""
             : $"<p><strong>Note de commande :</strong> {E(order.Note)}</p>";
+        var browsedAs = order.TotalInCurrency is decimal shownAmount && !string.IsNullOrWhiteSpace(order.Currency)
+            ? Row($"Montant affiché ({E(order.Currency)})", shownAmount.ToString("0.##", CultureInfo.InvariantCulture))
+            : "";
+        var countryRow = string.IsNullOrWhiteSpace(order.CountryName)
+            ? ""
+            : Row("Pays du client", E(order.CountryName));
 
         return $"""
         <div lang="fr" style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#2a1f2d;line-height:1.5">
@@ -107,6 +113,8 @@ public sealed class OrderNotifications(
             {Row("Statut", E(StatusLabel(order.Status)))}
             {Row("Paiement", E(PaymentLabel(order.PaymentStatus)))}
             {Row("Moyen de paiement", E(order.PaymentMethod))}
+            {countryRow}
+            {browsedAs}
             {Row("Saisie par", E(string.IsNullOrWhiteSpace(order.CreatedByAdminName) ? "Boutique en ligne" : order.CreatedByAdminName))}
             {paymentReference}
             {Row("Adresse de livraison", E(order.DeliveryAddress))}

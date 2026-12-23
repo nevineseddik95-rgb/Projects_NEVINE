@@ -2,7 +2,9 @@ import { Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/api.service';
 import { CartService, toCartProduct } from '../core/cart.service';
-import { KmfPipe } from '../core/kmf.pipe';
+import { CountrySwitcherComponent } from '../core/country-switcher.component';
+import { MoneyPipe } from '../core/money.pipe';
+
 import { ImageFallbackDirective } from '../core/image-fallback.directive';
 import { LanguageSwitcherComponent } from '../core/language-switcher.component';
 import { TranslatePipe } from '../core/translate.pipe';
@@ -10,12 +12,13 @@ import { TranslatePipe } from '../core/translate.pipe';
 @Component({
   selector: 'app-cart',
   standalone: true,
-  imports: [KmfPipe, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
+  imports: [MoneyPipe, CountrySwitcherComponent, RouterLink, ImageFallbackDirective, LanguageSwitcherComponent, TranslatePipe],
   template: `
     <header class="shop-head">
       <a class="brand" routerLink="/">Beauty and Shine By Moucris</a>
       <nav class="shop-nav">
         <a class="nav-link" routerLink="/">{{ 'shop.backToProducts' | translate }}</a>
+        <app-country-switcher />
         <app-language-switcher />
       </nav>
     </header>
@@ -35,14 +38,14 @@ import { TranslatePipe } from '../core/translate.pipe';
               <img class="thumb" [src]="api.img(l.imageUrl)" alt="" appImageFallback>
               <div class="cart-info">
                 <strong>{{ l.model }}</strong>
-                <span class="muted">{{ l.price | kmf }} {{ 'common.each' | translate }}</span>
+                <span class="muted">{{ l.price | money }} {{ 'common.each' | translate }}</span>
               </div>
               <div class="qty" role="group" [attr.aria-label]="'cart.quantityOf' | translate: { model: l.model }">
                 <button type="button" [attr.aria-label]="'common.decreaseQuantity' | translate" (click)="cart.setQuantity(l.productId, l.quantity - 1)">−</button>
                 <span aria-live="polite">{{ l.quantity }}</span>
                 <button type="button" [attr.aria-label]="'common.increaseQuantity' | translate" [disabled]="l.quantity >= cart.maxQuantity" (click)="cart.setQuantity(l.productId, l.quantity + 1)">+</button>
               </div>
-              <strong class="line-total">{{ l.price * l.quantity | kmf }}</strong>
+              <strong class="line-total">{{ l.price * l.quantity | money }}</strong>
               <button class="btn btn-danger" type="button" (click)="cart.remove(l.productId)">{{ 'cart.remove' | translate }}</button>
             </li>
           }
@@ -50,8 +53,8 @@ import { TranslatePipe } from '../core/translate.pipe';
 
         <aside class="summary" [attr.aria-label]="'common.orderSummary' | translate">
           <div class="row"><span>{{ 'cart.items' | translate }}</span><span>{{ cart.count() }}</span></div>
-          <div class="row"><strong>{{ 'common.total' | translate }}</strong><strong>{{ cart.total() | kmf }}</strong></div>
-          <div class="row"><span>{{ 'common.minimumDeposit' | translate }}</span><span>{{ minDeposit | kmf }}</span></div>
+          <div class="row"><strong>{{ 'common.total' | translate }}</strong><strong>{{ cart.total() | money }}</strong></div>
+          <div class="row"><span>{{ 'common.minimumDeposit' | translate }}</span><span>{{ minDeposit | money }}</span></div>
           <p class="hint">{{ 'cart.depositHint' | translate }}</p>
           <p><a class="btn btn-primary wide" routerLink="/checkout">{{ 'cart.checkout' | translate }}</a></p>
           <p><button class="btn btn-ghost wide" type="button" (click)="cart.clear()">{{ 'cart.emptyCart' | translate }}</button></p>

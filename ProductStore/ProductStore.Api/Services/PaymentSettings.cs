@@ -18,5 +18,11 @@ public static class PaymentSettings
         return new PaymentSettingsView(number, number.Length > 0 ? template.Replace(NumberPlaceholder, number) : template);
     }
 
+    public static string Render(string? instructions, string? number)
+    {
+        var text = (instructions ?? "").Trim();
+        return string.IsNullOrWhiteSpace(number) ? text : text.Replace(NumberPlaceholder, number.Trim());
+    }
+
     private static string? First(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 }
