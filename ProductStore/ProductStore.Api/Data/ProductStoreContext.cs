@@ -11,6 +11,7 @@ public class ProductStoreContext(DbContextOptions<ProductStoreContext> options)
 {
     public DbSet<Product> Products => Set<Product>();
     public DbSet<Genre> Genres => Set<Genre>();
+    public DbSet<Material> Materials => Set<Material>();
 
     public DbSet<Color> Colors => Set<Color>();
     public DbSet<Size> Sizes => Set<Size>();
@@ -73,6 +74,16 @@ protected override void OnModelCreating(ModelBuilder b)
         e.Property(i => i.FileName).HasMaxLength(128);
         e.Property(i => i.ContentType).HasMaxLength(50);
         e.HasKey(i => i.FileName);
+    });
+    b.Entity<Material>(e => e.Property(m => m.Name).HasMaxLength(60));
+    b.Entity<Product>(e =>
+    {
+        e.Property(p => p.Description).HasMaxLength(2000);
+        // A material is a label the owner can retire; the models that carry it stay in the catalogue.
+        e.HasOne(p => p.Material)
+            .WithMany()
+            .HasForeignKey(p => p.MaterialId)
+            .OnDelete(DeleteBehavior.SetNull);
     });
 }
 }

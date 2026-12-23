@@ -113,6 +113,22 @@ namespace productStore.Api.Data.migrations
                     b.ToTable("Genres");
                 });
 
+            modelBuilder.Entity("ProductStore.Api.Models.Material", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Materials");
+                });
+
             modelBuilder.Entity("ProductStore.Api.Models.PaymentSetting", b =>
                 {
                     b.Property<int>("Id")
@@ -148,11 +164,18 @@ namespace productStore.Api.Data.migrations
                     b.Property<Guid>("ColorId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<Guid>("GenreId")
                         .HasColumnType("uuid");
 
                     b.Property<string>("ImageUrl")
                         .HasColumnType("text");
+
+                    b.Property<Guid?>("MaterialId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Model")
                         .IsRequired()
@@ -172,6 +195,8 @@ namespace productStore.Api.Data.migrations
                     b.HasIndex("ColorId");
 
                     b.HasIndex("GenreId");
+
+                    b.HasIndex("MaterialId");
 
                     b.HasIndex("SizeId");
 
@@ -456,6 +481,11 @@ namespace productStore.Api.Data.migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("ProductStore.Api.Models.Material", "Material")
+                        .WithMany()
+                        .HasForeignKey("MaterialId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ProductStore.Api.Models.Size", "Size")
                         .WithMany()
                         .HasForeignKey("SizeId")
@@ -463,6 +493,8 @@ namespace productStore.Api.Data.migrations
                         .IsRequired();
 
                     b.Navigation("Color");
+
+                    b.Navigation("Material");
 
                     b.Navigation("Size");
 

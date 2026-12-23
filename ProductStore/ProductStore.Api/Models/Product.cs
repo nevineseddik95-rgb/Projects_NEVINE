@@ -17,4 +17,8 @@ public class Product
     public decimal Price { get; set; }
     public DateOnly ReleaseDate { get; set; }
     public string? ImageUrl { get; set; }
+    public string? Description { get; set; }
+
+    public Guid? MaterialId { get; set; }
+    public Material? Material { get; set; }
 }

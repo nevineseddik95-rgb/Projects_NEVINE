@@ -17,6 +17,8 @@ interface Product {
   genre: string;
   size: string;
   color: string;
+  material: string;
+  description: string;
   price: number;
   releaseDate: string;
   imageUrl: string;
@@ -64,6 +66,7 @@ interface Product {
             <p class="product-description">{{ description() }}</p>
             <dl class="facts">
               <dt>{{ 'common.color' | translate }}</dt><dd>{{ item.color || '—' }}</dd>
+              @if (item.material) { <dt>{{ 'common.material' | translate }}</dt><dd>{{ item.material }}</dd> }
               @if (item.size) { <dt>{{ 'common.size' | translate }}</dt><dd>{{ item.size }}</dd> }
               <dt>{{ 'shop.released' | translate }}</dt><dd>{{ formatDate(item.releaseDate) }}</dd>
             </dl>
@@ -144,6 +147,8 @@ export class ProductComponent implements OnInit, OnDestroy {
 
   description(): string {
     if (!this.item) return '';
+    const stored = this.item.description.trim();
+    if (stored) return stored;
     const details = `${this.item.color}${this.item.size ? `${this.language.language() === 'fr' ? ', taille ' : ', size '}${this.item.size}` : ''}`;
     return this.language.language() === 'fr'
       ? `Découvrez ${this.item.model}, ${this.item.genre || 'un bijou'} Beauty and Shine By Moucris. ${details}. Réservez avec 40 % d’acompte et payez par MVola.`
@@ -185,6 +190,8 @@ export class ProductComponent implements OnInit, OnDestroy {
       genre: row.Genre ?? row.genre ?? '',
       size: row.Size ?? row.size ?? '',
       color: row.Color ?? row.color ?? '',
+      material: row.Material ?? row.material ?? '',
+      description: row.Description ?? row.description ?? '',
       price: Number(row.Price ?? row.price ?? 0),
       releaseDate: row.ReleaseDate ?? row.releaseDate ?? '',
       imageUrl: row.ImageUrl ?? row.imageUrl ?? ''

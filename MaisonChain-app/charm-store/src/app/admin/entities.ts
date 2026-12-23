@@ -9,8 +9,10 @@ export const PRODUCTS: CrudConfig = {
     { key: 'genreId', label: 'common.genre', type: 'select', lookup: 'genres', lookupLabel: 'name', required: true },
     { key: 'colorId', label: 'common.color', type: 'select', lookup: 'colors', lookupLabel: 'name', required: true },
     { key: 'sizeId', label: 'common.size', type: 'select', lookup: 'sizes', lookupLabel: 'name', required: true },
+    { key: 'materialId', label: 'common.material', type: 'select', lookup: 'materials', lookupLabel: 'name' },
     { key: 'price', label: 'common.price', type: 'money', required: true },
-    { key: 'releaseDate', label: 'shop.released', type: 'date', required: true }
+    { key: 'releaseDate', label: 'shop.released', type: 'date', required: true },
+    { key: 'description', label: 'common.description', type: 'textarea', hideInList: true }
   ]
 };
 
@@ -26,6 +28,11 @@ export const COLORS: CrudConfig = {
 
 export const SIZES: CrudConfig = {
   title: 'admin.sizes', singular: 'admin.size', endpoint: 'sizes',
+  fields: [{ key: 'name', label: 'common.name', type: 'text', required: true }]
+};
+
+export const MATERIALS: CrudConfig = {
+  title: 'admin.materials', singular: 'admin.material', endpoint: 'materials',
   fields: [{ key: 'name', label: 'common.name', type: 'text', required: true }]
 };
 

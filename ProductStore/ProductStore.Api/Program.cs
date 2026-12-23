@@ -209,6 +209,7 @@ app.MapProductsEndpoints();
 app.MapGenreEndpPoints();
 app.MapColorsEndpPoints();
 app.MapSizesEndpPoints();
+app.MapMaterialsEndpPoints();
 app.MapCustomersEndpoints();
 app.MapCommandsEndpoints();
 app.MapCheckoutEndpoints();

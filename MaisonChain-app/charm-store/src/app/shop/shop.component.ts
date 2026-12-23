@@ -19,6 +19,8 @@ interface Product {
   genre: string;
   size: string;
   color: string;
+  material: string;
+  description: string;
   price: number;
   releaseDate: string;
   imageUrl: string;
@@ -105,6 +107,13 @@ interface Product {
                       (click)="selectGenre(genre === selectedGenre ? null : genre)">{{ genre }}</button>
             }
           </div>
+          <div class="chip-group" role="group" [attr.aria-label]="'common.material' | translate">
+            <span class="chip-label">{{ 'common.material' | translate }}</span>
+            @for (material of materialOptions; track material) {
+              <button type="button" [class.on]="selectedMaterial === material"
+                      (click)="selectMaterial(material === selectedMaterial ? null : material)">{{ material }}</button>
+            }
+          </div>
           <div class="chip-group" role="group" [attr.aria-label]="'common.color' | translate">
             <span class="chip-label">{{ 'common.color' | translate }}</span>
             @for (color of colorOptions; track color) {
@@ -171,7 +180,7 @@ interface Product {
                 <div class="product-body">
                   <p class="product-kind">{{ product.genre }}</p>
                   <h3><a class="link" [routerLink]="['/product', product.id]">{{ product.model }}</a></h3>
-                  <p class="muted">{{ product.color }}@if (product.size) { · {{ 'common.size' | translate }} {{ product.size }} }</p>
+                  <p class="muted">{{ product.color }}@if (product.material) { · {{ product.material }} }@if (product.size) { · {{ 'common.size' | translate }} {{ product.size }} }</p>
                   <p class="price">{{ product.price | kmf }}</p>
                   <div class="product-actions">
                     <button class="btn btn-primary" type="button" (click)="add(product)">{{ 'shop.addToCart' | translate }}</button>
@@ -234,9 +243,11 @@ interface Product {
           <p class="price">{{ selected.price | kmf }}</p>
           <dl class="facts">
             <dt>{{ 'common.color' | translate }}</dt><dd>{{ selected.color }}</dd>
+            @if (selected.material) { <dt>{{ 'common.material' | translate }}</dt><dd>{{ selected.material }}</dd> }
             @if (selected.size) { <dt>{{ 'common.size' | translate }}</dt><dd>{{ selected.size }}</dd> }
             <dt>{{ 'shop.released' | translate }}</dt><dd>{{ selected.releaseDate | date: 'mediumDate' : locale }}</dd>
           </dl>
+          @if (selected.description) { <p class="product-description">{{ selected.description }}</p> }
           <div class="qty" role="group" [attr.aria-label]="'common.quantity' | translate">
             <button type="button" [attr.aria-label]="'common.decreaseQuantity' | translate" (click)="qty = qty > 1 ? qty - 1 : 1">−</button>
             <span aria-live="polite">{{ qty }}</span>
@@ -275,6 +286,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   selectedGenre: string | null = null;
   selectedColor: string | null = null;
   selectedSize: string | null = null;
+  selectedMaterial: string | null = null;
   onlyFavorites = false;
   onlyNew = false;
   view: 'grid' | 'list' = this.readStorage('charm_shop_view') === 'list' ? 'list' : 'grid';
@@ -304,14 +316,21 @@ export class ShopComponent implements OnInit, OnDestroy {
   get genreOptions() { return this.unique(product => product.genre); }
   get colorOptions() { return this.unique(product => product.color); }
   get sizeOptions() { return this.unique(product => product.size); }
+  get materialOptions() { return this.unique(product => product.material); }
 
   get visible(): Product[] {
     const query = this.search.trim().toLowerCase();
+    const matchesQuery = (product: Product) => !query ||
+      product.model.toLowerCase().includes(query) ||
+      product.material.toLowerCase().includes(query) ||
+      product.description.toLowerCase().includes(query);
+
     const filtered = this.products.filter(product =>
-      (!query || product.model.toLowerCase().includes(query)) &&
+      matchesQuery(product) &&
       (this.selectedGenre === null || product.genre === this.selectedGenre) &&
       (this.selectedColor === null || product.color === this.selectedColor) &&
       (this.selectedSize === null || product.size === this.selectedSize) &&
+      (this.selectedMaterial === null || product.material === this.selectedMaterial) &&
       (!this.onlyFavorites || this.favs.has(product.id)) &&
       (!this.onlyNew || this.isNew(product)) &&
       (!this.hasValue(this.minPrice) || product.price >= Number(this.minPrice)) &&
@@ -342,7 +361,7 @@ export class ShopComponent implements OnInit, OnDestroy {
 
   get activeFilterCount(): number {
     return [
-      this.search.trim(), this.selectedGenre, this.selectedColor, this.selectedSize,
+      this.search.trim(), this.selectedGenre, this.selectedColor, this.selectedSize, this.selectedMaterial,
       this.hasValue(this.minPrice), this.hasValue(this.maxPrice), this.onlyFavorites, this.onlyNew
     ].filter(Boolean).length;
   }
@@ -373,6 +392,7 @@ export class ShopComponent implements OnInit, OnDestroy {
   selectGenre(value: string | null): void { this.selectedGenre = value; this.page = 1; }
   selectColor(value: string | null): void { this.selectedColor = value; this.page = 1; }
   selectSize(value: string | null): void { this.selectedSize = value; this.page = 1; }
+  selectMaterial(value: string | null): void { this.selectedMaterial = value; this.page = 1; }
 
   toggleFavorites(): void {
     this.onlyFavorites = !this.onlyFavorites;
@@ -402,6 +422,7 @@ export class ShopComponent implements OnInit, OnDestroy {
     this.selectedGenre = null;
     this.selectedColor = null;
     this.selectedSize = null;
+    this.selectedMaterial = null;
     this.onlyFavorites = false;
     this.onlyNew = false;
     this.page = 1;
@@ -469,6 +490,8 @@ export class ShopComponent implements OnInit, OnDestroy {
       genre: product.Genre ?? product.genre ?? '',
       size: product.Size ?? product.size ?? '',
       color: product.Color ?? product.color ?? '',
+      material: product.Material ?? product.material ?? '',
+      description: product.Description ?? product.description ?? '',
       price: Number(product.Price ?? product.price ?? 0),
       releaseDate: product.ReleaseDate ?? product.releaseDate ?? '',
       imageUrl: product.ImageUrl ?? product.imageUrl ?? ''

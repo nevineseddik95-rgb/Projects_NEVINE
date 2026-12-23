@@ -1179,6 +1179,7 @@ public sealed class ApiFixture : IAsyncLifetime
         app.MapCheckoutEndpoints();
         app.MapCustomersEndpoints();
         app.MapProductsEndpoints();
+        app.MapMaterialsEndpPoints();
         app.MapSeoEndpoints();
         app.MapBackupEndpoints();
         await app.StartAsync();

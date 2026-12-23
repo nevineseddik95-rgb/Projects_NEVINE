@@ -9,13 +9,14 @@ namespace ProductStore.Api.Endpoints;
 public static class ProductsEndpoints
 {
     const string GetProductEndpointName = "GetProduct";
+    public const int MaxDescriptionLength = 2000;
 
     public static void MapProductsEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/products");
 
         //GET/Products
-       group.MapGet("/", async (ProductStoreContext dbContext) =>
+       group.MapGet("/", async (ProductStoreContext dbContext, CancellationToken cancellationToken) =>
 {
     var items = await dbContext.Products
         .AsNoTracking()
@@ -30,8 +31,11 @@ public static class ProductsEndpoints
             product.ImageUrl,
             product.GenreId,
             product.ColorId,
-            product.SizeId))
-        .ToListAsync();
+            product.SizeId,
+            product.Material == null ? null : product.Material.Name,
+            product.Description,
+            product.MaterialId))
+        .ToListAsync(cancellationToken);
     return Results.Ok(items);
 });
 
@@ -39,13 +43,14 @@ public static class ProductsEndpoints
 
         //Get Product by ID 
 
-        group.MapGet("/{id}", async (Guid id, ProductStoreContext dbContext) =>
+        group.MapGet("/{id}", async (Guid id, ProductStoreContext dbContext, CancellationToken cancellationToken) =>
         {
             var Product = await dbContext.Products
                 .Include(product => product.genre)
                 .Include(product => product.Color)
                 .Include(product => product.Size)
-                .FirstOrDefaultAsync(product => product.Id == id);
+                .Include(product => product.Material)
+                .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
 
             return Product is not null ? Results.Ok(
                 new
@@ -58,16 +63,22 @@ public static class ProductsEndpoints
                     Price = Product.Price,
                     ReleaseDate = Product.ReleaseDate,
                     ImageUrl = Product.ImageUrl,
+                    Description = Product.Description,
+                    MaterialId = Product.MaterialId,
                     Genre = Product.genre?.Name,
                     Color = Product.Color?.Name,
-                    Size = Product.Size?.Name
+                    Size = Product.Size?.Name,
+                    Material = Product.Material?.Name
                 })
                 : Results.NotFound();
         }).WithName(GetProductEndpointName);
 
         //POST/Product
-        group.MapPost("/", async (CreateProductDto newProduct, ProductStoreContext dbContext) =>
+        group.MapPost("/", async (CreateProductDto newProduct, ProductStoreContext dbContext, CancellationToken cancellationToken) =>
         {
+            var error = await ValidateDetailsAsync(dbContext, newProduct.Description, newProduct.MaterialId, cancellationToken);
+            if (error is not null) return Results.BadRequest(error);
+
             Product Product = new()
             {
                 Model = newProduct.Model,
@@ -75,10 +86,12 @@ public static class ProductsEndpoints
                 SizeId = newProduct.SizeId,
                 ColorId = newProduct.ColorId,
                 Price = newProduct.Price,
-                ReleaseDate = newProduct.ReleaseDate,ImageUrl = newProduct.ImageUrl 
+                ReleaseDate = newProduct.ReleaseDate,ImageUrl = newProduct.ImageUrl,
+                Description = Trimmed(newProduct.Description),
+                MaterialId = newProduct.MaterialId
             };
             dbContext.Products.Add(Product);
-            await dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync(cancellationToken);
 
             ProductDtoDetails productDto = new(
                 Product.Id,
@@ -88,7 +101,9 @@ public static class ProductsEndpoints
                 Product.SizeId,
                 Product.Price,
                 Product.ReleaseDate,
-                Product.ImageUrl
+                Product.ImageUrl,
+                Product.Description,
+                Product.MaterialId
             );
 
 
@@ -96,13 +111,16 @@ public static class ProductsEndpoints
         });
 
         //PUT/Products/1
-        group.MapPut("/{id}", async (Guid id, UpdateProductDto updatedProduct, ProductStoreContext dbContext) =>
+        group.MapPut("/{id}", async (Guid id, UpdateProductDto updatedProduct, ProductStoreContext dbContext, CancellationToken cancellationToken) =>
         {
-            var ExistingProduct = await dbContext.Products.FindAsync(id);
+            var ExistingProduct = await dbContext.Products.FindAsync([id], cancellationToken);
             if (ExistingProduct is null)
             {
                 return Results.NotFound();
             }
+            var error = await ValidateDetailsAsync(dbContext, updatedProduct.Description, updatedProduct.MaterialId, cancellationToken);
+            if (error is not null) return Results.BadRequest(error);
+
             ExistingProduct.Model = updatedProduct.Model;
             ExistingProduct.GenreId = updatedProduct.GenreId;
             ExistingProduct.SizeId = updatedProduct.SizeId;
@@ -110,20 +128,35 @@ public static class ProductsEndpoints
             ExistingProduct.Price = updatedProduct.Price;
             ExistingProduct.ReleaseDate = updatedProduct.ReleaseDate;
             ExistingProduct.ImageUrl=updatedProduct.ImageUrl;
-            await dbContext.SaveChangesAsync();
+            ExistingProduct.Description = Trimmed(updatedProduct.Description);
+            ExistingProduct.MaterialId = updatedProduct.MaterialId;
+            await dbContext.SaveChangesAsync(cancellationToken);
             return Results.NoContent();
         });
 
         //DELETE/Products/1
-        group.MapDelete("/{id}", async (Guid id, ProductStoreContext dbContext) =>
+        group.MapDelete("/{id}", async (Guid id, ProductStoreContext dbContext, CancellationToken cancellationToken) =>
         {
             await dbContext.Products
                                 .Where(product => product.Id == id)
-                                .ExecuteDeleteAsync();
+                                .ExecuteDeleteAsync(cancellationToken);
             return Results.NoContent();
 
 
         });
+    }
+
+    private static string? Trimmed(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static async Task<string?> ValidateDetailsAsync(
+        ProductStoreContext dbContext, string? description, Guid? materialId, CancellationToken cancellationToken)
+    {
+        if ((description ?? "").Trim().Length > MaxDescriptionLength)
+            return $"The description is too long ({MaxDescriptionLength} characters max).";
+        if (materialId is Guid id && !await dbContext.Materials.AnyAsync(material => material.Id == id, cancellationToken))
+            return "The selected material no longer exists. Pick another one or leave it empty.";
+        return null;
     }
 }
 

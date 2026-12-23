@@ -144,6 +144,7 @@ export class AdminLayoutComponent {
     { path: '/admin/genres', label: 'admin.genres', owner: false },
     { path: '/admin/colors', label: 'admin.colors', owner: false },
     { path: '/admin/sizes', label: 'admin.sizes', owner: false },
+    { path: '/admin/materials', label: 'admin.materials', owner: false },
     { path: '/admin/admins', label: 'admin.admins', owner: true },
     { path: '/admin/payment-settings', label: 'admin.paymentSettings', owner: true }
   ];
