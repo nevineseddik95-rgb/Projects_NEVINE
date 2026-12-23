@@ -61,7 +61,7 @@ interface Product {
       </section>
 
       <section class="trust-strip" [attr.aria-label]="'shop.benefits' | translate">
-        <div><strong>{{ 'shop.payMvola' | translate }}</strong><span>{{ 'shop.payMvolaText' | translate }}</span></div>
+        <div><strong>{{ (multiCurrency ? 'shop.payCurrency' : 'shop.payMvola') | translate }}</strong><span>{{ (multiCurrency ? 'shop.payCurrencyText' : 'shop.payMvolaText') | translate }}</span></div>
         <div><strong>{{ 'shop.keepReference' | translate }}</strong><span>{{ 'shop.keepReferenceText' | translate }}</span></div>
         <div><strong>{{ 'shop.emailUpdates' | translate }}</strong><span>{{ 'shop.emailUpdatesText' | translate }}</span></div>
       </section>
@@ -308,6 +308,8 @@ export class ShopComponent implements OnInit, OnDestroy {
   private previousBodyOverflow = '';
 
   get locale(): string { return this.language.locale(); }
+  /** Only promise a second currency once the owner has actually configured a country that uses one. */
+  get multiCurrency(): boolean { return this.countries.showSwitcher() || !this.countries.isBase(); }
   t(key: string, params: TranslationParams = {}): string { return this.language.t(key, params); }
 
   ngOnInit(): void {
