@@ -212,8 +212,6 @@ app.MapSizesEndpPoints();
 app.MapMaterialsEndpPoints();
 app.MapCountriesEndpPoints();
 app.MapPaymentMethodsEndpPoints();
-app.MapCountriesEndpPoints();
-app.MapPaymentMethodsEndpPoints();
 app.MapCustomersEndpoints();
 app.MapCommandsEndpoints();
 app.MapCheckoutEndpoints();
