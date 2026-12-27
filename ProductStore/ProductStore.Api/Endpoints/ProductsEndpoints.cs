@@ -34,7 +34,9 @@ public static class ProductsEndpoints
             product.SizeId,
             product.Material == null ? null : product.Material.Name,
             product.Description,
-            product.MaterialId))
+            product.MaterialId,
+            product.ProductGroup == null ? null : product.ProductGroup.Name,
+            product.ProductGroupId))
         .ToListAsync(cancellationToken);
     return Results.Ok(items);
 });
@@ -50,6 +52,7 @@ public static class ProductsEndpoints
                 .Include(product => product.Color)
                 .Include(product => product.Size)
                 .Include(product => product.Material)
+                .Include(product => product.ProductGroup)
                 .FirstOrDefaultAsync(product => product.Id == id, cancellationToken);
 
             return Product is not null ? Results.Ok(
@@ -68,7 +71,9 @@ public static class ProductsEndpoints
                     Genre = Product.genre?.Name,
                     Color = Product.Color?.Name,
                     Size = Product.Size?.Name,
-                    Material = Product.Material?.Name
+                    Material = Product.Material?.Name,
+                    Product = Product.ProductGroup?.Name,
+                    ProductGroupId = Product.ProductGroupId
                 })
                 : Results.NotFound();
         }).WithName(GetProductEndpointName);
@@ -78,11 +83,15 @@ public static class ProductsEndpoints
         {
             var error = await ValidateDetailsAsync(dbContext, newProduct.Description, newProduct.MaterialId, cancellationToken);
             if (error is not null) return Results.BadRequest(error);
+            var (groupError, groupId, genreId) = await ResolveGroupAsync(
+                dbContext, newProduct.ProductGroupId, newProduct.GenreId, cancellationToken);
+            if (groupError is not null) return Results.BadRequest(groupError);
 
             Product Product = new()
             {
                 Model = newProduct.Model,
-                GenreId = newProduct.GenreId,
+                GenreId = genreId,
+                ProductGroupId = groupId,
                 SizeId = newProduct.SizeId,
                 ColorId = newProduct.ColorId,
                 Price = newProduct.Price,
@@ -120,9 +129,13 @@ public static class ProductsEndpoints
             }
             var error = await ValidateDetailsAsync(dbContext, updatedProduct.Description, updatedProduct.MaterialId, cancellationToken);
             if (error is not null) return Results.BadRequest(error);
+            var (groupError, groupId, genreId) = await ResolveGroupAsync(
+                dbContext, updatedProduct.ProductGroupId, updatedProduct.GenreId, cancellationToken);
+            if (groupError is not null) return Results.BadRequest(groupError);
 
             ExistingProduct.Model = updatedProduct.Model;
-            ExistingProduct.GenreId = updatedProduct.GenreId;
+            ExistingProduct.GenreId = genreId;
+            ExistingProduct.ProductGroupId = groupId;
             ExistingProduct.SizeId = updatedProduct.SizeId;
             ExistingProduct.ColorId = updatedProduct.ColorId;
             ExistingProduct.Price = updatedProduct.Price;
@@ -148,6 +161,17 @@ public static class ProductsEndpoints
 
     private static string? Trimmed(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    /// A model under a product always carries that product's category, so the two can never disagree.
+    private static async Task<(string? Error, Guid? GroupId, Guid GenreId)> ResolveGroupAsync(
+        ProductStoreContext dbContext, Guid? groupId, Guid genreId, CancellationToken cancellationToken)
+    {
+        if (groupId is not Guid id) return (null, null, genreId);
+        var product = await dbContext.ProductGroups.FindAsync([id], cancellationToken);
+        if (product is null)
+            return ("That product no longer exists. Pick another one or leave it empty.", null, genreId);
+        return (null, id, product.GenreId);
+    }
 
     private static async Task<string?> ValidateDetailsAsync(
         ProductStoreContext dbContext, string? description, Guid? materialId, CancellationToken cancellationToken)

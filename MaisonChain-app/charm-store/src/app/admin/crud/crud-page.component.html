@@ -337,6 +337,62 @@
           </div>
         }
 
+        @if (filesModels) {
+          <section class="nested-models">
+            <div class="nested-models-head">
+              <h3>{{ 'admin.modelsOf' | translate }}</h3>
+              <button class="btn btn-ghost" type="button" (click)="addModel()">{{ 'admin.addModel' | translate }}</button>
+            </div>
+            <p class="muted">{{ 'admin.nestedModelsHint' | translate }}</p>
+            @for (m of draftModels; track $index; let i = $index) {
+              <article class="nested-model">
+                <div class="field">
+                  <label [attr.for]="'modelName' + i">{{ 'common.model' | translate }}</label>
+                  <input [id]="'modelName' + i" [name]="'modelName' + i" type="text" maxlength="80"
+                         [(ngModel)]="m.model">
+                </div>
+                <div class="nested-model-grid">
+                  <div class="field">
+                    <label [attr.for]="'modelColor' + i">{{ 'common.color' | translate }}</label>
+                    <select [id]="'modelColor' + i" [name]="'modelColor' + i" [(ngModel)]="m.colorId">
+                      <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
+                      @for (o of lookupOptions('colors'); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [attr.for]="'modelSize' + i">{{ 'common.size' | translate }}</label>
+                    <select [id]="'modelSize' + i" [name]="'modelSize' + i" [(ngModel)]="m.sizeId">
+                      <option [ngValue]="null">{{ 'common.choose' | translate }}</option>
+                      @for (o of lookupOptions('sizes'); track o.value) { <option [ngValue]="o.value">{{ o.label }}</option> }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [attr.for]="'modelPrice' + i">{{ 'common.price' | translate }}</label>
+                    <input [id]="'modelPrice' + i" [name]="'modelPrice' + i" type="number" min="0" step="1" [(ngModel)]="m.price">
+                  </div>
+                  <div class="field">
+                    <label [attr.for]="'modelDate' + i">{{ 'shop.released' | translate }}</label>
+                    <input [id]="'modelDate' + i" [name]="'modelDate' + i" type="date" [(ngModel)]="m.releaseDate">
+                  </div>
+                </div>
+                <div class="image-field">
+                  <img class="preview" [src]="img(m.imageUrl)" [alt]="'common.preview' | translate" appImageFallback>
+                  <div>
+                    <input [id]="'modelImage' + i" [name]="'modelImage' + i" type="file"
+                           accept="image/jpeg,image/png,image/webp" (change)="onModelFile($event, m)">
+                    @if (uploading) { <p class="muted">{{ 'common.uploading' | translate }}</p> }
+                  </div>
+                </div>
+                <div class="field">
+                  <label [attr.for]="'modelDescription' + i">{{ 'common.description' | translate }} ({{ 'common.optional' | translate }})</label>
+                  <textarea [id]="'modelDescription' + i" [name]="'modelDescription' + i" rows="2" [(ngModel)]="m.description"></textarea>
+                </div>
+              </article>
+            }
+            @if (!draftModels.length) { <p class="muted">{{ 'admin.nestedModelsEmpty' | translate }}</p> }
+          </section>
+        }
+
         @if (error) { <p class="alert" role="alert">{{ error }}</p> }
 
         <div class="panel-actions">

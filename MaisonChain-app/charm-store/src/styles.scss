@@ -166,6 +166,14 @@ td.ref { font-size: .85rem; }
 .detail-row span { color: var(--muted); }
 .detail-row strong { text-align: right; overflow-wrap: anywhere; }
 
+.nested-models { margin: 1.1rem 0; padding: 1rem; background: #faf7fa; border: 1px solid var(--line); border-radius: 9px; }
+.nested-models-head { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.nested-models-head h3 { font-size: 1.05rem; text-transform: capitalize; }
+.nested-models > .muted { margin: .3rem 0 .9rem; font-size: .86rem; }
+.nested-model { padding: .9rem; margin-bottom: .8rem; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.nested-model-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+@media (min-width: 900px) { .nested-model-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
 .record-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
 .record-card { display: flex; flex-direction: column; gap: .9rem; min-width: 0; padding: 1rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 5px 18px rgba(42, 31, 45, .04); }
 .record-card.new-row { border-color: var(--brass); animation: new-order-pop .45s ease both, new-order-flash 2.8s ease-out both; }

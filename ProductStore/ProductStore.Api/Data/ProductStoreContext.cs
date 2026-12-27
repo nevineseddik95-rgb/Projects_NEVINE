@@ -10,6 +10,7 @@ public class ProductStoreContext(DbContextOptions<ProductStoreContext> options)
 : DbContext(options)
 {
     public DbSet<Product> Products => Set<Product>();
+    public DbSet<ProductGroup> ProductGroups => Set<ProductGroup>();
     public DbSet<Genre> Genres => Set<Genre>();
     public DbSet<Material> Materials => Set<Material>();
     public DbSet<Country> Countries => Set<Country>();
@@ -113,6 +114,21 @@ protected override void OnModelCreating(ModelBuilder b)
             .WithMany()
             .HasForeignKey(p => p.MaterialId)
             .OnDelete(DeleteBehavior.SetNull);
+        e.HasOne(p => p.ProductGroup)
+            .WithMany()
+            .HasForeignKey(p => p.ProductGroupId)
+            .OnDelete(DeleteBehavior.SetNull);
+    });
+    b.Entity<ProductGroup>(e =>
+    {
+        e.Property(g => g.Name).HasMaxLength(80);
+        e.Property(g => g.Description).HasMaxLength(2000);
+        e.HasIndex(g => new { g.GenreId, g.Name }).IsUnique();
+        // A product stays in its category until the owner moves it, so the category cannot vanish under it.
+        e.HasOne(g => g.Genre)
+            .WithMany()
+            .HasForeignKey(g => g.GenreId)
+            .OnDelete(DeleteBehavior.Restrict);
     });
 }
 }

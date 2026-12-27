@@ -21,4 +21,8 @@ public class Product
 
     public Guid? MaterialId { get; set; }
     public Material? Material { get; set; }
+
+    // Models sit under a product, and the product decides which category they belong to.
+    public Guid? ProductGroupId { get; set; }
+    public ProductGroup? ProductGroup { get; set; }
 }

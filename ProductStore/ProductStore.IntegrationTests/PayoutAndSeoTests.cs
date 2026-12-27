@@ -1107,6 +1107,7 @@ public sealed class ApiFixture : IAsyncLifetime
     public static readonly Guid OtherViewerId = Guid.Parse("33333333-3333-3333-3333-333333333333");
     public static readonly Guid CustomerId = Guid.Parse("44444444-4444-4444-4444-444444444444");
     public static readonly Guid GenreId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+    public static readonly Guid OtherGenreId = Guid.Parse("55555556-5555-5555-5555-555555555555");
     public static readonly Guid ColorId = Guid.Parse("66666666-6666-6666-6666-666666666666");
     public static readonly Guid SizeId = Guid.Parse("77777777-7777-7777-7777-777777777777");
     public static readonly Guid ProductId = Guid.Parse("88888888-8888-8888-8888-888888888888");
@@ -1180,6 +1181,7 @@ public sealed class ApiFixture : IAsyncLifetime
         app.MapCustomersEndpoints();
         app.MapProductsEndpoints();
         app.MapMaterialsEndpPoints();
+        app.MapProductGroupsEndpPoints();
         app.MapCountriesEndpPoints();
         app.MapPaymentMethodsEndpPoints();
         app.MapSeoEndpoints();
@@ -1196,6 +1198,7 @@ public sealed class ApiFixture : IAsyncLifetime
             new AdminUser { Id = OtherViewerId, Username = "staff-two", Role = "Viewer", Phone = "+237650333444" },
             new productStore.Api.Models.Customer { Id = CustomerId, FullName = "Test Customer", Email = "CUSTOMER@Example.com" },
             new Genre { Id = GenreId, Name = "Bracelet" },
+            new Genre { Id = OtherGenreId, Name = "Necklace" },
             new Color { Id = ColorId, Name = "Gold" },
             new Size { Id = SizeId, Name = "Medium" },
             new Product

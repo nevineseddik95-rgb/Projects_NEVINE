@@ -210,6 +210,7 @@ app.MapGenreEndpPoints();
 app.MapColorsEndpPoints();
 app.MapSizesEndpPoints();
 app.MapMaterialsEndpPoints();
+app.MapProductGroupsEndpPoints();
 app.MapCountriesEndpPoints();
 app.MapPaymentMethodsEndpPoints();
 app.MapCustomersEndpoints();

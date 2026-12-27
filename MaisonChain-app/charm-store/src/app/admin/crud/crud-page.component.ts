@@ -50,6 +50,7 @@ export class CrudPageComponent implements OnInit {
   savingCustomer = false;
   customerError = '';
   customerDraft = { fullName: '', email: '', phone: '', address: '' };
+  draftModels: any[] = [];
   private customerReturnFocus: HTMLElement | null = null;
 
   viewMode: 'table' | 'cards' = 'table';
@@ -139,6 +140,8 @@ export class CrudPageComponent implements OnInit {
 
   private loadLookups(): void {
     const names = new Set(this.cfg.fields.filter(f => f.lookup).map(f => f.lookup!));
+    // The product form files models inside it, so it needs the choices a model is built from.
+    if (this.cfg.endpoint === 'product-groups') { names.add('colors'); names.add('sizes'); }
     for (const name of names) {
       this.api.list(name).subscribe({
         next: d => (this.lookups[name] = d),
@@ -369,10 +372,50 @@ export class CrudPageComponent implements OnInit {
     }
     this.viewOnly = false;
     this.error = '';
+    this.draftModels = this.cfg.endpoint === 'product-groups' ? [this.emptyModel()] : [];
     this.lockBody();
   }
 
+  private emptyModel(): any {
+    return {
+      imageUrl: null, model: '', colorId: null, sizeId: null,
+      price: null, releaseDate: new Date().toISOString().slice(0, 10), description: ''
+    };
+  }
+
+  /** The product form doubles as a model form: the owner files several models while creating the product. */
+  get filesModels(): boolean { return this.cfg.endpoint === 'product-groups' && this.isNew; }
+
+  addModel(): void { this.draftModels.push(this.emptyModel()); }
+
+  removeModel(index: number): void { this.draftModels.splice(index, 1); }
+
+  lookupOptions(name: string): Option[] {
+    return (this.lookups[name] ?? []).map(item => ({
+      value: item.id ?? item.Id,
+      label: String(item.name ?? item.Name ?? item.id ?? item.Id)
+    }));
+  }
+
+  onModelFile(ev: Event, model: any): void {
+    const file = (ev.target as HTMLInputElement).files?.[0];
+    if (!file) return;
+    this.uploading = true;
+    this.error = '';
+    this.api.upload(file).subscribe({
+      next: r => { model.imageUrl = r.url; this.uploading = false; },
+      error: () => { this.error = this.t('common.uploadFailed'); this.uploading = false; }
+    });
+  }
+
   onSelectChange(field: Field, value: any): void {
+    // A model under a product takes that product's category, so the two lists cannot disagree.
+    if (this.cfg.endpoint === 'products' && field.key === 'productGroupId') {
+      const product = value == null ? null : (this.lookups['product-groups'] ?? []).find(item =>
+        (item.id ?? item.Id) === value);
+      if (product) this.editing.genreId = product.genreId ?? product.GenreId ?? this.editing.genreId;
+      return;
+    }
     if (this.cfg.endpoint !== 'commands' || !this.usesCalculatedPricing || field.key !== 'productId') return;
     const product = value == null ? null : (this.lookups.products ?? []).find(item =>
       (item.id ?? item.Id) === value
@@ -478,6 +521,7 @@ export class CrudPageComponent implements OnInit {
       return;
     }
     this.editing = null;
+    this.draftModels = [];
     this.error = '';
     this.filtersOpen = false;
     this.unlockBody();
@@ -508,6 +552,15 @@ export class CrudPageComponent implements OnInit {
     }
     const payload: any = {};
     for (const f of this.formFields) payload[f.key] = this.editing[f.key];
+    if (this.filesModels) {
+      payload.models = this.draftModels
+        .filter(model => String(model.model ?? '').trim())
+        .map(model => ({
+          model: String(model.model).trim(), colorId: model.colorId, sizeId: model.sizeId,
+          price: Number(model.price), releaseDate: model.releaseDate || null,
+          imageUrl: model.imageUrl || null, description: String(model.description ?? '').trim() || null
+        }));
+    }
     const req = this.isNew
       ? this.api.create(this.cfg.endpoint, payload)
       : this.api.update(this.cfg.endpoint, this.editing.id, payload);

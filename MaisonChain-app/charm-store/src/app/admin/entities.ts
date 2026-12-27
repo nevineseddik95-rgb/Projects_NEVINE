@@ -2,16 +2,26 @@ import { CrudConfig, ORDER_STATUSES, PAYMENT_STATUSES } from '../core/models';
 import { translate } from '../core/translations';
 
 export const PRODUCTS: CrudConfig = {
-  title: 'admin.products', singular: 'admin.product', endpoint: 'products',
+  title: 'admin.models', singular: 'admin.model', endpoint: 'products',
   fields: [
     { key: 'imageUrl', label: 'common.image', type: 'image' },
     { key: 'model', label: 'common.model', type: 'text', required: true },
+    { key: 'productGroupId', label: 'common.product', type: 'select', lookup: 'product-groups', lookupLabel: 'name' },
     { key: 'genreId', label: 'common.genre', type: 'select', lookup: 'genres', lookupLabel: 'name', required: true },
     { key: 'colorId', label: 'common.color', type: 'select', lookup: 'colors', lookupLabel: 'name', required: true },
     { key: 'sizeId', label: 'common.size', type: 'select', lookup: 'sizes', lookupLabel: 'name', required: true },
-    { key: 'materialId', label: 'common.material', type: 'select', lookup: 'materials', lookupLabel: 'name' },
     { key: 'price', label: 'common.price', type: 'money', required: true },
     { key: 'releaseDate', label: 'shop.released', type: 'date', required: true },
+    { key: 'description', label: 'common.description', type: 'textarea', hideInList: true }
+  ]
+};
+
+export const PRODUCT_GROUPS: CrudConfig = {
+  title: 'admin.products', singular: 'admin.product', endpoint: 'product-groups',
+  fields: [
+    { key: 'name', label: 'common.name', type: 'text', required: true },
+    { key: 'genreId', label: 'common.genre', type: 'select', lookup: 'genres', lookupLabel: 'name', required: true },
+    { key: 'modelsCount', label: 'admin.modelCount', type: 'number', readonly: true },
     { key: 'description', label: 'common.description', type: 'textarea', hideInList: true }
   ]
 };
@@ -28,11 +38,6 @@ export const COLORS: CrudConfig = {
 
 export const SIZES: CrudConfig = {
   title: 'admin.sizes', singular: 'admin.size', endpoint: 'sizes',
-  fields: [{ key: 'name', label: 'common.name', type: 'text', required: true }]
-};
-
-export const MATERIALS: CrudConfig = {
-  title: 'admin.materials', singular: 'admin.material', endpoint: 'materials',
   fields: [{ key: 'name', label: 'common.name', type: 'text', required: true }]
 };
 

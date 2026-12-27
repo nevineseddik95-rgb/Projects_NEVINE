@@ -297,11 +297,13 @@ const en: Record<string, string> = {
   'admin.dashboard': 'Dashboard',
   'admin.orders': 'Orders',
   'admin.products': 'Products',
+  'admin.models': 'Models',
+  'admin.model': 'model',
+  'admin.modelCount': 'Models',
   'admin.customers': 'Customers',
   'admin.genres': 'Categories',
   'admin.colors': 'Colors',
   'admin.sizes': 'Sizes',
-  'admin.materials': 'Materials',
   'admin.countries': 'Countries',
   'admin.country': 'country',
   'admin.paymentMethods': 'Payment methods',
@@ -326,7 +328,6 @@ const en: Record<string, string> = {
   'admin.genre': 'category',
   'admin.color': 'color',
   'admin.size': 'size',
-  'admin.material': 'material',
   'admin.admin': 'admin',
   'admin.commission': 'commission',
   'admin.workflowHint': 'Workflow: Pending → Processing → Shipped → Delivered. Confirm the deposit before processing or shipping; delivery requires payment in full. Shipping generates a unique GUID tracking number, and Delivered sends email and eligible SMS updates.',
@@ -337,6 +338,10 @@ const en: Record<string, string> = {
   'admin.newCustomer': 'New customer',
   'admin.newCustomerHint': 'Save the customer details, then choose a product to continue the order.',
   'admin.productDetailsHint': 'Category, color, size, and photo are filled automatically from the selected product.',
+  'admin.modelsOf': 'Models of this product',
+  'admin.addModel': '+ Add a model',
+  'admin.nestedModelsHint': 'Each model keeps its own photo, color, size and price. Leave a name empty to skip that row.',
+  'admin.nestedModelsEmpty': 'No model yet. The product stays without a size or price until you add one.',
   'admin.calculatedTotalHint': 'Calculated automatically from the product price and quantity.',
   'admin.customizeName': 'Customize name',
   'admin.createCustomer': 'Save and choose product',
@@ -463,6 +468,18 @@ const en: Record<string, string> = {
   'api.methodExists': 'This country already has a method with that name.',
   'api.methodNumberLength': 'The account number is too long (32 characters max).',
   'api.methodInstructionsLength': 'The instructions are too long (600 characters max).',
+  'api.productNameRequired': 'Give this product a name, for example Pearl bracelet.',
+  'api.productNameLength': 'The product name is too long (80 characters max).',
+  'api.productCategoryRequired': 'Choose the category this product belongs to.',
+  'api.productExists': 'This category already has a product with that name.',
+  'api.productMissing': 'That product no longer exists. Pick another one or leave it empty.',
+  'api.productHasModels': 'This product still has models. Move or delete them first.',
+  'api.categoryInUse': 'This category still has products or models. Move them to another category first.',
+  'api.modelLimit': 'A product cannot hold more than 30 models.',
+  'api.modelNameLength': 'The model name is too long (80 characters max).',
+  'api.modelNamesDuplicate': 'Two models of this product share the same name.',
+  'api.modelPriceRequired': 'The price of every model must be greater than zero.',
+  'api.modelColorSizeRequired': 'Choose the color and the size of every model.',
   'api.cartEmpty': 'Your cart is empty.',
   'api.invalidQuantity': 'Each quantity must be between 1 and 10.',
   'api.productUnavailable': 'One of the products in your cart is no longer available.',
@@ -774,11 +791,13 @@ const fr: Record<string, string> = {
   'admin.dashboard': 'Tableau de bord',
   'admin.orders': 'Commandes',
   'admin.products': 'Produits',
+  'admin.models': 'Modèles',
+  'admin.model': 'modèle',
+  'admin.modelCount': 'Modèles',
   'admin.customers': 'Clients',
   'admin.genres': 'Catégories',
   'admin.colors': 'Couleurs',
   'admin.sizes': 'Tailles',
-  'admin.materials': 'Matières',
   'admin.countries': 'Pays',
   'admin.country': 'pays',
   'admin.paymentMethods': 'Moyens de paiement',
@@ -803,7 +822,6 @@ const fr: Record<string, string> = {
   'admin.genre': 'catégorie',
   'admin.color': 'couleur',
   'admin.size': 'taille',
-  'admin.material': 'matière',
   'admin.admin': 'administrateur',
   'admin.commission': 'commission',
   'admin.workflowHint': 'Workflow : En attente → En traitement → Expédiée → Livrée. Confirmez l’acompte avant le traitement ou l’expédition ; la livraison exige le paiement intégral. L’expédition génère un numéro de suivi GUID unique et la livraison envoie des mises à jour par e-mail et SMS éligible.',
@@ -814,6 +832,10 @@ const fr: Record<string, string> = {
   'admin.newCustomer': 'Nouveau client',
   'admin.newCustomerHint': 'Enregistrez les informations du client, puis choisissez un produit pour continuer la commande.',
   'admin.productDetailsHint': 'La catégorie, la couleur, la taille et la photo sont remplis automatiquement à partir du produit sélectionné.',
+  'admin.modelsOf': 'Modèles de ce produit',
+  'admin.addModel': '+ Ajouter un modèle',
+  'admin.nestedModelsHint': 'Chaque modèle garde sa photo, sa couleur, sa taille et son prix. Laissez un nom vide pour ignorer la ligne.',
+  'admin.nestedModelsEmpty': 'Aucun modèle pour l’instant. Le produit reste sans taille ni prix tant que vous n’en ajoutez pas.',
   'admin.calculatedTotalHint': 'Calculé automatiquement à partir du prix du produit et de la quantité.',
   'admin.customizeName': 'Nom de personnalisation',
   'admin.createCustomer': 'Enregistrer et choisir un produit',
@@ -952,7 +974,19 @@ const fr: Record<string, string> = {
   'api.methodCountryPick': 'Choisissez le pays de ce moyen de paiement.',
   'api.methodExists': 'Ce pays a déjà un moyen de paiement avec ce nom.',
   'api.methodNumberLength': 'Le numéro de compte est trop long (32 caractères maximum).',
-  'api.methodInstructionsLength': 'Les instructions sont trop longues (600 caractères maximum).'
+  'api.methodInstructionsLength': 'Les instructions sont trop longues (600 caractères maximum).',
+  'api.productNameRequired': 'Donnez un nom à ce produit, par exemple Bracelet perles.',
+  'api.productNameLength': 'Le nom du produit est trop long (80 caractères maximum).',
+  'api.productCategoryRequired': 'Choisissez la catégorie de ce produit.',
+  'api.productExists': 'Cette catégorie contient déjà un produit avec ce nom.',
+  'api.productMissing': 'Ce produit n’existe plus. Choisissez-en un autre ou laissez le champ vide.',
+  'api.productHasModels': 'Ce produit contient encore des modèles. Déplacez-les ou supprimez-les d’abord.',
+  'api.categoryInUse': 'Cette catégorie contient encore des produits ou des modèles. Déplacez-les d’abord.',
+  'api.modelLimit': 'Un produit ne peut pas contenir plus de 30 modèles.',
+  'api.modelNameLength': 'Le nom du modèle est trop long (80 caractères maximum).',
+  'api.modelNamesDuplicate': 'Deux modèles de ce produit portent le même nom.',
+  'api.modelPriceRequired': 'Le prix de chaque modèle doit être supérieur à zéro.',
+  'api.modelColorSizeRequired': 'Choisissez la couleur et la taille de chaque modèle.'
 };
 
 const catalogs: Record<Language, Record<string, string>> = { en, fr };
@@ -1017,7 +1051,18 @@ const apiMessageKeys: Record<string, string> = {
   'Pick the country this payment method belongs to.': 'api.methodCountryPick',
   'This country already has a method with that name.': 'api.methodExists',
   'The account number is too long (32 characters max).': 'api.methodNumberLength',
-  'The instructions are too long (600 characters max).': 'api.methodInstructionsLength'
+  'The instructions are too long (600 characters max).': 'api.methodInstructionsLength',
+  'Give this product a name, for example Pearl bracelet.': 'api.productNameRequired',
+  'The product name is too long (80 characters max).': 'api.productNameLength',
+  'Choose the category this product belongs to.': 'api.productCategoryRequired',
+  'This category already has a product with that name.': 'api.productExists',
+  'That product no longer exists. Pick another one or leave it empty.': 'api.productMissing',
+  'This category still has products or models. Move them to another category first.': 'api.categoryInUse',
+  'A product cannot hold more than 30 models.': 'api.modelLimit',
+  'The model name is too long (80 characters max).': 'api.modelNameLength',
+  'Two models of this product share the same name.': 'api.modelNamesDuplicate',
+  'The price of every model must be greater than zero.': 'api.modelPriceRequired',
+  'Choose the color and the size of every model.': 'api.modelColorSizeRequired'
 };
 
 export function translateApiMessage(language: Language, message: string): string {
@@ -1026,6 +1071,7 @@ export function translateApiMessage(language: Language, message: string): string
   if (message.startsWith('The deposit must be at least ')) return translate(language, 'api.depositMinimum');
   if (message.startsWith('The customization name cannot be longer than ')) return translate(language, 'api.customizeNameMaximum');
   if (message.startsWith('That email address does not look right.')) return translate(language, 'api.invalidEmail');
+  if (message.startsWith('This product still has ')) return translate(language, 'api.productHasModels');
   if (message.startsWith('This transaction ID is already linked to another order.')) return translate(language, 'api.transactionLinked');
   return message;
 }

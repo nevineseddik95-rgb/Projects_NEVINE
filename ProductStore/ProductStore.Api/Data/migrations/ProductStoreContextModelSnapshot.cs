@@ -268,6 +268,9 @@ namespace productStore.Api.Data.migrations
                     b.Property<decimal>("Price")
                         .HasColumnType("numeric");
 
+                    b.Property<Guid?>("ProductGroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateOnly>("ReleaseDate")
                         .HasColumnType("date");
 
@@ -282,9 +285,37 @@ namespace productStore.Api.Data.migrations
 
                     b.HasIndex("MaterialId");
 
+                    b.HasIndex("ProductGroupId");
+
                     b.HasIndex("SizeId");
 
                     b.ToTable("Products");
+                });
+
+            modelBuilder.Entity("ProductStore.Api.Models.ProductGroup", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid>("GenreId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GenreId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("ProductGroups");
                 });
 
             modelBuilder.Entity("ProductStore.Api.Models.Size", b =>
@@ -598,6 +629,11 @@ namespace productStore.Api.Data.migrations
                         .HasForeignKey("MaterialId")
                         .OnDelete(DeleteBehavior.SetNull);
 
+                    b.HasOne("ProductStore.Api.Models.ProductGroup", "ProductGroup")
+                        .WithMany()
+                        .HasForeignKey("ProductGroupId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("ProductStore.Api.Models.Size", "Size")
                         .WithMany()
                         .HasForeignKey("SizeId")
@@ -608,9 +644,22 @@ namespace productStore.Api.Data.migrations
 
                     b.Navigation("Material");
 
+                    b.Navigation("ProductGroup");
+
                     b.Navigation("Size");
 
                     b.Navigation("genre");
+                });
+
+            modelBuilder.Entity("ProductStore.Api.Models.ProductGroup", b =>
+                {
+                    b.HasOne("ProductStore.Api.Models.Genre", "Genre")
+                        .WithMany()
+                        .HasForeignKey("GenreId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Genre");
                 });
 
             modelBuilder.Entity("productStore.Api.Models.Command", b =>

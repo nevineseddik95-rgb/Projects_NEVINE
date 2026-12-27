@@ -71,6 +71,13 @@ public static class GenresEndPoint
         //DELETE/genre/1
         group.MapDelete("/{id}", async (Guid id, ProductStoreContext dbContext) =>
         {
+            // The database refuses to drop a category that still holds something, so say it plainly instead.
+            var used = await dbContext.Products.AnyAsync(product => product.GenreId == id) ||
+                       await dbContext.ProductGroups.AnyAsync(product => product.GenreId == id);
+            if (used)
+                return Results.BadRequest(
+                    "This category still has products or models. Move them to another category first.");
+
             await dbContext.Genres
                                 .Where(genre => genre.Id == id)
                                 .ExecuteDeleteAsync();
